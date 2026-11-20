@@ -738,6 +738,47 @@ class StateManager {
 
 const state = new StateManager();
 
+function parseSensorSerialLine(line) {
+  let payload;
+  try {
+    payload = JSON.parse(line);
+  } catch {
+    throw new Error('El dispositivo debe enviar una línea JSON con los campos "valor" y "bateria".');
+  }
+
+  const value = payload?.valor;
+  const battery = Number(payload?.bateria);
+  if ((typeof value !== 'string' && typeof value !== 'number') || !String(value).trim() ||
+      !Number.isFinite(battery) || battery < 0 || battery > 100) {
+    throw new Error('Lectura USB inválida. Se esperaba {"valor":"58%","bateria":87}.');
+  }
+
+  return { value: String(value).trim(), battery };
+}
+
+async function readSensorSerialLine(reader, timeoutMs) {
+  const decoder = new TextDecoder();
+  let pending = '';
+  let timeoutId;
+  const timeout = new Promise((resolve, reject) => {
+    timeoutId = setTimeout(() => reject(new Error('No se recibieron datos del sensor en 10 segundos.')), timeoutMs);
+  });
+
+  try {
+    while (true) {
+      const { value, done } = await Promise.race([reader.read(), timeout]);
+      if (done) throw new Error('El dispositivo USB cerró la conexión antes de enviar una lectura.');
+      pending += decoder.decode(value, { stream: true });
+      const lines = pending.split(/\r?\n/);
+      pending = lines.pop() || '';
+      const line = lines.find(item => item.trim());
+      if (line) return line.trim();
+    }
+  } finally {
+    clearTimeout(timeoutId);
+  }
+}
+
 function getRecordFincaId(record) {
   const lotReferences = [record.loteId, record.lote, record.loteNombre].filter(Boolean);
   for (const lotReference of lotReferences) {
@@ -3810,12 +3851,16 @@ window.openNewSensorModal = function() {
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div>
           <label for="new-sensor-value" class="block text-xs font-semibold text-slate-700 mb-1">Lectura actual *</label>
-          <input id="new-sensor-value" name="valor" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs" placeholder="ej. 58%" />
+          <input id="new-sensor-value" name="valor" required disabled class="w-full px-3 py-2 bg-slate-100 border border-slate-200 rounded-xl text-xs disabled:cursor-not-allowed disabled:opacity-70" placeholder="Conecta el sensor USB" />
         </div>
         <div>
           <label for="new-sensor-battery" class="block text-xs font-semibold text-slate-700 mb-1">Batería (%) *</label>
-          <input id="new-sensor-battery" name="bateria" type="number" min="0" max="100" value="100" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs" />
+          <input id="new-sensor-battery" name="bateria" type="number" min="0" max="100" step="any" required disabled class="w-full px-3 py-2 bg-slate-100 border border-slate-200 rounded-xl text-xs disabled:cursor-not-allowed disabled:opacity-70" placeholder="Automática" />
         </div>
+      </div>
+      <div class="space-y-2">
+        <button id="new-sensor-usb-button" type="button" onclick="window.connectSensorUsb(this)" class="px-3 py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-semibold text-xs rounded-xl border border-emerald-200">Conectar sensor por USB</button>
+        <p id="new-sensor-usb-status" class="text-xs text-slate-500" role="status" aria-live="polite">Conecta el dispositivo y envía una línea JSON terminada en salto de línea, por ejemplo: {"valor":"58%","bateria":87} (9600 baudios).</p>
       </div>
       <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
         <button type="button" onclick="window.closeModal()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs rounded-xl">Cancelar</button>
@@ -3826,11 +3871,67 @@ window.openNewSensorModal = function() {
   openRegistrationModal('Registrar Sensor', 'cpu', bodyHTML);
 };
 
+window.connectSensorUsb = async function(button) {
+  const status = document.getElementById('new-sensor-usb-status');
+  const valueInput = document.getElementById('new-sensor-value');
+  const batteryInput = document.getElementById('new-sensor-battery');
+  if (!status || !valueInput || !batteryInput) return;
+  if (!navigator.serial) {
+    status.textContent = 'Este navegador no permite conexión USB serial. Usa Chrome o Edge en un contexto seguro (HTTPS o localhost).';
+    return;
+  }
+
+  valueInput.value = '';
+  batteryInput.value = '';
+  button.disabled = true;
+  status.textContent = 'Selecciona el puerto USB del sensor...';
+  let port;
+  let reader;
+  try {
+    port = await navigator.serial.requestPort();
+    await port.open({ baudRate: 9600 });
+    reader = port.readable.getReader();
+    status.textContent = 'Esperando la lectura del sensor...';
+    const line = await readSensorSerialLine(reader, 10000);
+    const reading = parseSensorSerialLine(line);
+    valueInput.value = reading.value;
+    batteryInput.value = String(reading.battery);
+    status.textContent = 'Lectura y batería recibidas correctamente.';
+  } catch (error) {
+    status.textContent = error.name === 'NotFoundError'
+      ? 'No se seleccionó ningún dispositivo USB.'
+      : `No fue posible leer el sensor: ${error.message}`;
+  } finally {
+    if (reader) {
+      try {
+        await reader.cancel();
+      } catch (error) {
+        status.textContent = `Error al cerrar la lectura USB: ${error.message}`;
+      } finally {
+        reader.releaseLock();
+      }
+    }
+    if (port?.readable) {
+      try {
+        await port.close();
+      } catch (error) {
+        status.textContent = `Error al cerrar el puerto USB: ${error.message}`;
+      }
+    }
+    button.disabled = false;
+  }
+};
+
 window.saveNewSensorSubmit = function(event) {
   event.preventDefault();
   if (state.currentRole === 'cliente') return;
   if (!validateForm(event)) return;
   const form = event.currentTarget;
+  if (!form.elements.valor.value.trim() || !Number.isFinite(Number(form.elements.bateria.value))) {
+    window.showToast('Conecta el sensor USB para obtener la lectura y la batería antes de guardar.');
+    document.getElementById('new-sensor-usb-button')?.focus();
+    return;
+  }
   const codigo = form.elements.codigo.value.trim();
   if (state.sensores.some(sensor => sensor.codigo.toLowerCase() === codigo.toLowerCase())) {
     window.showToast('Ya existe un sensor con ese código.');
