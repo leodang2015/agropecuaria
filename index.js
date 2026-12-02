@@ -866,9 +866,11 @@ window.openGlobalSearchResult = function(type, id) {
   if (results) results.innerHTML = '';
 
   if (type === 'finca') {
+    if (state.currentRole === 'tecnico') return;
     window.handleFincaChange(id);
     window.switchView('fincas');
   } else if (type === 'lote') {
+    if (state.currentRole === 'tecnico') return;
     const lote = state.lotes.find(item => item.id === id);
     if (!lote || !canClientAccessFinca(lote.terrenoId)) return;
     state.selectedFincaId = lote.terrenoId;
@@ -879,6 +881,7 @@ window.openGlobalSearchResult = function(type, id) {
   } else if (type === 'cultivo') {
     window.switchView('ficha_cultivo', id);
   } else if (type === 'sensor') {
+    if (state.currentRole === 'cliente') return;
     window.switchView('sensores');
   }
 };
@@ -892,14 +895,15 @@ function renderGlobalSearchResults() {
     return;
   }
 
+  const isClient = state.currentRole === 'cliente';
   const searchableItems = [
-    ...getVisibleFincas()
-      .map(item => ({ type: 'finca', id: item.id, label: item.nombre, detail: item.ubicacion, icon: 'home' })),
-    ...getVisibleRecords(state.lotes)
-      .map(item => ({ type: 'lote', id: item.id, label: item.identificador, detail: item.cultivoNombre, icon: 'map' })),
+    ...(isClient ? getVisibleFincas()
+      .map(item => ({ type: 'finca', id: item.id, label: item.nombre, detail: item.ubicacion, icon: 'home' })) : []),
+    ...(isClient ? getVisibleRecords(state.lotes)
+      .map(item => ({ type: 'lote', id: item.id, label: item.identificador, detail: item.cultivoNombre, icon: 'map' })) : []),
     ...getVisibleRecords(state.cultivos)
       .map(item => ({ type: 'cultivo', id: item.id, label: item.nombre, detail: item.tipoCultivo, icon: 'sprout' })),
-    ...getVisibleRecords(state.sensores).map(item => ({ type: 'sensor', id: item.id, label: item.codigo, detail: `${item.tipo} · ${item.lote}`, icon: 'cpu' }))
+    ...(!isClient ? state.sensores.map(item => ({ type: 'sensor', id: item.id, label: item.codigo, detail: `${item.tipo} · ${item.lote}`, icon: 'cpu' })) : [])
   ];
   const matches = searchableItems.filter(item =>
     `${item.label} ${item.detail}`.toLowerCase().includes(query)
@@ -935,9 +939,14 @@ window.showToast = function(message) {
   toast.dismissTimer = window.setTimeout(() => toast.classList.add('hidden'), 3500);
 };
 
+function getAllowedViewsForRole(role = state.currentRole) {
+  return role === 'tecnico'
+    ? ['dashboard', 'sensores', 'quejas', 'actividades', 'produccion', 'cultivos', 'ficha_cultivo']
+    : ['dashboard', 'fincas', 'terrenos', 'cultivos', 'ficha_cultivo', 'clima', 'alertas', 'actividades', 'produccion', 'quejas'];
+}
+
 window.switchView = function(viewId, param = null) {
-  const clientViews = ['dashboard', 'fincas', 'terrenos', 'cultivos', 'ficha_cultivo', 'sensores', 'clima', 'alertas', 'actividades', 'produccion', 'quejas'];
-  if (state.currentRole === 'cliente' && !clientViews.includes(viewId)) return;
+  if (!getAllowedViewsForRole().includes(viewId)) return;
   if (state.currentRole === 'cliente' && viewId === 'ficha_cultivo' && param &&
       !getVisibleRecords(state.cultivos).some(cultivo => cultivo.id === param)) return;
   state.activeView = viewId;
@@ -1131,16 +1140,8 @@ function renderHeader() {
 
     container.innerHTML = `
       <div class="flex items-center gap-3">
-        <!-- Notification Bell with Active Badge -->
-        <button onclick="window.switchView('alertas')" class="relative p-2 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-xl transition-colors" title="${getVisibleRecords(state.alertas).length} alertas activas">
-          <i data-lucide="bell" class="w-5 h-5"></i>
-          <span class="absolute top-1.5 right-1.5 w-4 h-4 bg-amber-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center leading-none ring-2 ring-white">
-            ${getVisibleRecords(state.alertas).length}
-          </span>
-        </button>
-
         <!-- User Profile Pill -->
-        <div class="flex items-center gap-2.5 pl-2 border-l border-slate-200">
+        <div class="flex items-center gap-2.5">
           <div class="w-8 h-8 rounded-full bg-[#1B794B] text-white flex items-center justify-center font-bold text-xs shadow-xs">
             ${escapeHtml(initials)}
           </div>
@@ -1177,7 +1178,6 @@ function initNavigation() {
         { id: 'fincas', label: 'Mi finca', icon: 'home' },
         { id: 'terrenos', label: 'Lotes', icon: 'map' },
         { id: 'cultivos', label: 'Cultivos', icon: 'sprout' },
-        { id: 'sensores', label: 'Sensores', icon: 'cpu' },
         { id: 'clima', label: 'Clima', icon: 'cloud-sun' },
         { id: 'alertas', label: 'Alertas', icon: 'bell', badge: getVisibleRecords(state.alertas).length },
         { id: 'actividades', label: 'Actividades', icon: 'calendar-check' },
@@ -1185,12 +1185,8 @@ function initNavigation() {
         { id: 'quejas', label: 'Mis solicitudes', icon: 'message-square' }
       ]
       : [
-        { id: 'fincas', label: 'Fincas', icon: 'home' },
-        { id: 'terrenos', label: 'Terrenos y lotes', icon: 'map' },
         { id: 'cultivos', label: 'Cultivos', icon: 'sprout' },
         { id: 'sensores', label: 'Sensores', icon: 'cpu' },
-        { id: 'clima', label: 'Clima', icon: 'cloud-sun' },
-        { id: 'alertas', label: 'Alertas', icon: 'bell', badge: state.alertas.length },
         { id: 'actividades', label: 'Actividades', icon: 'calendar-check' },
         { id: 'produccion', label: 'Producción', icon: 'package' },
         { id: 'quejas', label: 'Quejas de clientes', icon: 'message-square', badge: state.quejas.filter(q => q.estado !== 'Resuelta').length }
@@ -1247,7 +1243,7 @@ function renderCurrentView() {
   const main = document.getElementById('main-content');
   if (!main) return;
 
-  const allowedViews = ['dashboard', 'fincas', 'terrenos', 'cultivos', 'ficha_cultivo', 'sensores', 'clima', 'alertas', 'actividades', 'produccion', 'quejas'];
+  const allowedViews = getAllowedViewsForRole();
   if (!allowedViews.includes(state.activeView)) {
     state.activeView = 'dashboard';
   }
@@ -1310,7 +1306,7 @@ function renderClientDashboardView() {
           <p class="text-xs font-semibold uppercase tracking-wider text-emerald-700">Portal del cliente</p>
           <h1 class="text-2xl font-bold text-slate-900">Hola, ${escapeHtml(state.currentUser.nombre)}</h1>
           <p class="text-sm text-slate-600">
-            Aún no tienes fincas asociadas a tu cuenta. Agrega tu primera finca para comenzar a consultar lotes, cultivos y sensores.
+            Aún no tienes fincas asociadas a tu cuenta. Agrega tu primera finca para comenzar a consultar lotes y cultivos.
           </p>
         </div>
         <button onclick="window.openNewFincaModal()" class="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-[#1B794B] hover:bg-[#166534] text-white text-xs font-semibold rounded-xl shadow-xs transition-colors shrink-0">
@@ -1371,12 +1367,9 @@ function renderClientDashboardView() {
           </div>
         </section>
         <section class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
-          <div class="flex justify-between items-center gap-3">
-            <div>
-              <h2 class="font-bold text-slate-900 text-sm">Mis solicitudes</h2>
-              <p class="text-xs text-slate-500 mt-1">Consulta el avance de tus reportes al equipo técnico.</p>
-            </div>
-            <button onclick="window.switchView('quejas')" class="text-xs font-semibold text-emerald-700">Ver todas</button>
+          <div>
+            <h2 class="font-bold text-slate-900 text-sm">Mis solicitudes</h2>
+            <p class="text-xs text-slate-500 mt-1">Consulta el avance de tus reportes al equipo técnico.</p>
           </div>
           ${myComplaints.length ? myComplaints.slice(0, 3).map(complaint => `
             <div class="mt-4 border-t border-slate-100 pt-3">
@@ -1397,20 +1390,16 @@ function renderTechnicianDashboardView() {
   const openCount = state.quejas.filter(complaint => complaint.estado !== 'Resuelta').length;
   return `
     <div class="space-y-5">
-      <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div>
-          <p class="text-xs font-semibold uppercase tracking-wider text-indigo-700">Atención de clientes</p>
-          <h1 class="text-2xl font-bold text-slate-900">Panel técnico</h1>
-          <p class="text-xs text-slate-500 mt-1">Revisa y gestiona las quejas recibidas de las fincas.</p>
-        </div>
-        <button onclick="window.switchView('quejas')" class="inline-flex justify-center items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-xl">
-          <i data-lucide="inbox" class="w-4 h-4"></i> Abrir bandeja
-        </button>
+      <header>
+        <p class="text-xs font-semibold uppercase tracking-wider text-indigo-700">Atención y monitoreo técnico</p>
+        <h1 class="text-2xl font-bold text-slate-900">Panel técnico</h1>
+        <p class="text-xs text-slate-500 mt-1">Resumen general de sensores, cultivos, actividades de producción y quejas de clientes.</p>
       </header>
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <article class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm"><p class="text-xs text-slate-500">Quejas pendientes</p><p class="text-3xl font-bold text-amber-600 mt-2">${state.quejas.filter(item => item.estado === 'Pendiente').length}</p></article>
-        <article class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm"><p class="text-xs text-slate-500">En revisión</p><p class="text-3xl font-bold text-indigo-700 mt-2">${state.quejas.filter(item => item.estado === 'En revisión').length}</p></article>
-        <article class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm"><p class="text-xs text-slate-500">Solicitudes abiertas</p><p class="text-3xl font-bold text-slate-900 mt-2">${openCount}</p></article>
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <article class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm"><p class="text-xs text-slate-500">Quejas abiertas</p><p class="text-3xl font-bold tabular-nums text-amber-600 mt-2">${openCount}</p></article>
+        <article class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm"><p class="text-xs text-slate-500">Sensores activos</p><p class="text-3xl font-bold tabular-nums text-indigo-700 mt-2">${state.sensores.length}</p></article>
+        <article class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm"><p class="text-xs text-slate-500">Cultivos monitoreados</p><p class="text-3xl font-bold tabular-nums text-emerald-700 mt-2">${state.cultivos.length}</p></article>
+        <article class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm"><p class="text-xs text-slate-500">Actividades / Cosechas</p><p class="text-3xl font-bold tabular-nums text-slate-900 mt-2">${state.actividades.length + state.produccion.length}</p></article>
       </div>
       <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
         <h2 class="font-bold text-slate-900 text-sm mb-3">Últimas quejas</h2>
@@ -1588,7 +1577,7 @@ function renderFincasView() {
                     <h3 class="font-bold text-slate-900 text-sm">${escapeHtml(f.nombre)}</h3>
                     <p class="text-xs text-slate-500 mt-0.5">${escapeHtml(f.ubicacion)}</p>
                     <p class="text-xs font-medium text-slate-700 mt-2">Área: <strong>${f.areaTotal} hectáreas</strong></p>
-                    <p class="text-[11px] text-slate-500 mt-0.5">${isClient ? getRecordsForFinca(state.cultivos, f.id).length : f.cultivosActivos} cultivos activos · ${isClient ? getRecordsForFinca(state.sensores, f.id).length : f.sensoresActivos} sensores</p>
+                    <p class="text-[11px] text-slate-500 mt-0.5">${isClient ? `${getRecordsForFinca(state.cultivos, f.id).length} cultivos activos` : `${f.cultivosActivos} cultivos activos · ${f.sensoresActivos} sensores`}</p>
                     <p class="text-[11px] text-slate-500 mt-1">Producto principal: <strong class="text-slate-700">${escapeHtml(getFarmMainProduct(f) || 'No indicado')}</strong></p>
                   </div>
 
@@ -1615,8 +1604,7 @@ function renderFincasView() {
                 <th class="p-3.5">Ubicación</th>
                 <th class="p-3.5">Área Total</th>
                 <th class="p-3.5">Cultivos</th>
-                ${isClient ? '<th class="p-3.5">Producto principal</th>' : ''}
-                <th class="p-3.5">Sensores</th>
+                ${isClient ? '<th class="p-3.5">Producto principal</th>' : '<th class="p-3.5">Sensores</th>'}
                 <th class="p-3.5">Estado</th>
                 <th class="p-3.5 text-right">Acción</th>
               </tr>
@@ -1628,8 +1616,7 @@ function renderFincasView() {
                   <td class="p-3.5 text-slate-600">${escapeHtml(f.ubicacion)}</td>
                   <td class="p-3.5 font-mono">${f.areaTotal} Ha</td>
                   <td class="p-3.5 font-mono">${isClient ? getRecordsForFinca(state.cultivos, f.id).length : f.cultivosActivos}</td>
-                  ${isClient ? `<td class="p-3.5">${escapeHtml(getFarmMainProduct(f) || 'No indicado')}</td>` : ''}
-                  <td class="p-3.5 font-mono">${isClient ? getRecordsForFinca(state.sensores, f.id).length : f.sensoresActivos}</td>
+                  ${isClient ? `<td class="p-3.5">${escapeHtml(getFarmMainProduct(f) || 'No indicado')}</td>` : `<td class="p-3.5 font-mono">${f.sensoresActivos}</td>`}
                   <td class="p-3.5">
                     <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${f.estado.includes('Saludable') ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}">
                       ${f.estado}
@@ -1782,7 +1769,7 @@ function renderTerrenosView() {
                 <th class="p-3.5">Cultivo Sembrado</th>
                 <th class="p-3.5">Área (Ha)</th>
                 <th class="p-3.5">Humedad Suelo</th>
-                <th class="p-3.5">Sensores IoT</th>
+                ${state.currentRole === 'cliente' ? '' : '<th class="p-3.5">Sensores IoT</th>'}
                 <th class="p-3.5">Tipo de Suelo</th>
                 <th class="p-3.5">Estado</th>
                 <th class="p-3.5 text-right">${state.currentRole === 'cliente' ? 'Detalle' : 'Acciones'}</th>
@@ -1804,7 +1791,7 @@ function renderTerrenosView() {
                         ${l.humedadSuelo}%
                       </span>
                     </td>
-                    <td class="p-3.5 font-mono">${l.sensoresCount} activos</td>
+                    ${state.currentRole === 'cliente' ? '' : `<td class="p-3.5 font-mono">${l.sensoresCount} activos</td>`}
                     <td class="p-3.5 text-slate-600">${l.tipoSuelo}</td>
                     <td class="p-3.5">
                       <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${
@@ -1999,10 +1986,12 @@ function renderTerrenosView() {
                     <span class="font-bold font-mono ${selectedLote.humedadSuelo < 40 ? 'text-amber-600' : 'text-emerald-600'}">${selectedLote.humedadSuelo}%</span>
                   </div>
 
+                  ${state.currentRole === 'cliente' ? '' : `
                   <div class="flex justify-between py-1.5 border-b border-slate-100">
                     <span class="text-slate-500">Sensores conectados:</span>
                     <span class="font-bold text-slate-900 font-mono">${selectedLote.sensoresCount}</span>
                   </div>
+                  `}
 
                   <div class="flex justify-between py-1.5 border-b border-slate-100">
                     <span class="text-slate-500">Tipo de suelo:</span>
@@ -2101,15 +2090,6 @@ function renderCultivosView() {
             <option>Desarrollo</option>
             <option>Vegetativa</option>
           </select>
-        </div>
-
-        <div class="flex items-center gap-1 bg-slate-100 p-1 rounded-xl">
-          <button class="px-3 py-1 rounded-lg text-xs font-semibold bg-white text-slate-900 shadow-2xs">
-            Lista
-          </button>
-          <button onclick="window.switchView('terrenos')" class="px-3 py-1 rounded-lg text-xs font-semibold text-slate-500 hover:text-slate-800">
-            Mapa
-          </button>
         </div>
       </div>
       `}
@@ -3122,7 +3102,6 @@ window.openFincaDetailModal = function(fincaId) {
   if (!f) return;
   const isClient = state.currentRole === 'cliente';
   const cultivoCount = getRecordsForFinca(state.cultivos, f.id).length;
-  const sensorCount = getRecordsForFinca(state.sensores, f.id).length;
 
   const isSelected = f.id === state.selectedFincaId;
   const statusClass = f.estado.includes('Saludable')
@@ -3162,8 +3141,8 @@ window.openFincaDetailModal = function(fincaId) {
         </div>
       </div>
 
-      <!-- 4 Quick Stats -->
-      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
+      <!-- Quick Stats -->
+      <div class="grid grid-cols-1 sm:grid-cols-${isClient ? '3' : '4'} gap-3 text-center">
         <div class="p-3 bg-slate-50 border border-slate-200/80 rounded-xl">
           <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Área Total</span>
           <p class="text-lg font-black text-slate-900 font-mono mt-0.5">${f.areaTotal} Ha</p>
@@ -3172,10 +3151,12 @@ window.openFincaDetailModal = function(fincaId) {
           <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Cultivos</span>
           <p class="text-lg font-black text-slate-900 font-mono mt-0.5">${isClient ? cultivoCount : f.cultivosActivos} Activos</p>
         </div>
+        ${isClient ? '' : `
         <div class="p-3 bg-slate-50 border border-slate-200/80 rounded-xl">
           <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Sensores IoT</span>
-          <p class="text-lg font-black text-slate-900 font-mono mt-0.5">${isClient ? sensorCount : f.sensoresActivos} Online</p>
+          <p class="text-lg font-black text-slate-900 font-mono mt-0.5">${f.sensoresActivos} Online</p>
         </div>
+        `}
         <div class="p-3 bg-slate-50 border border-slate-200/80 rounded-xl">
           <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Salud Finca</span>
           <p class="text-xs font-bold text-emerald-700 mt-1">${f.estado}</p>
@@ -3228,17 +3209,12 @@ window.openFincaDetailModal = function(fincaId) {
           Cerrar
         </button>
 
-        <div class="flex items-center gap-2 w-full sm:w-auto">
-          <button type="button" onclick="window.selectFincaAndGoToTerrenos('${f.id}')" class="flex-1 sm:flex-none px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-xs rounded-xl transition-colors flex items-center justify-center gap-1.5">
-            <i data-lucide="map" class="w-3.5 h-3.5 text-emerald-700"></i>
-            <span>Ver en Terrenos y Lotes</span>
-          </button>
-
-          ${state.currentRole === 'cliente' ? '' : `<button type="button" onclick="window.selectFincaAndClose('${f.id}')" class="flex-1 sm:flex-none px-4 py-2 bg-[#1B794B] hover:bg-[#166534] text-white font-semibold text-xs rounded-xl shadow-xs transition-colors flex items-center justify-center gap-1.5">
+        ${state.currentRole === 'cliente' ? '' : `<div class="flex items-center gap-2 w-full sm:w-auto">
+          <button type="button" onclick="window.selectFincaAndClose('${f.id}')" class="flex-1 sm:flex-none px-4 py-2 bg-[#1B794B] hover:bg-[#166534] text-white font-semibold text-xs rounded-xl shadow-xs transition-colors flex items-center justify-center gap-1.5">
             <i data-lucide="check" class="w-3.5 h-3.5"></i>
             <span>${isSelected ? 'Finca ya activa' : 'Seleccionar como Activa'}</span>
-          </button>`}
-        </div>
+          </button>
+        </div>`}
       </div>
     </div>
   `;
@@ -3258,19 +3234,6 @@ window.selectFincaAndClose = function(fincaId) {
   window.closeModal();
   renderHeader();
   renderCurrentView();
-};
-
-window.selectFincaAndGoToTerrenos = function(fincaId) {
-  if (!canClientAccessFinca(fincaId)) return;
-  state.selectedFincaId = fincaId;
-  const fincaLotes = state.getLotesForFinca(fincaId);
-  if (fincaLotes.length > 0) {
-    state.selectedLoteId = fincaLotes[0].id;
-  }
-  state.save();
-  window.closeModal();
-  renderHeader();
-  window.switchView('terrenos');
 };
 
 
