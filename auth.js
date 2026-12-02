@@ -1,53 +1,30 @@
-import { initializeApp } from 'firebase/app';
-import {
-  createUserWithEmailAndPassword,
-  getAuth,
-  GoogleAuthProvider,
-  onAuthStateChanged,
-  signInWithEmailAndPassword,
-  signInWithPopup,
-  signOut,
-  updateProfile
-} from 'firebase/auth';
-
-const firebaseConfig = {
-  apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
-  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
-  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
-  appId: import.meta.env.VITE_FIREBASE_APP_ID
-};
-
-export const isFirebaseConfigured = Object.values(firebaseConfig).every(value =>
-  typeof value === 'string' && value.trim() && !value.startsWith('YOUR_')
-);
-const auth = isFirebaseConfigured ? getAuth(initializeApp(firebaseConfig)) : null;
 const localAccountsKey = 'agro_local_auth';
 
-function requireAuth() {
-  if (!auth) {
-    throw new Error('Configura las variables VITE_FIREBASE_* y habilita Email/Password y Google en Firebase Authentication.');
+export function evaluatePasswordPolicy(password = '') {
+  const value = typeof password === 'string' ? password : '';
+  const hasMinLength = value.length >= 6;
+  const hasLetter = /[A-Za-zÀ-ÿ]/.test(value);
+  const hasNumber = /\d/.test(value);
+  return {
+    hasMinLength,
+    hasLetter,
+    hasNumber,
+    isValid: hasMinLength && hasLetter && hasNumber
+  };
+}
+
+export function assertValidPassword(password) {
+  if (!evaluatePasswordPolicy(password).isValid) {
+    throw Object.assign(
+      new Error('La contraseña debe tener al menos 6 caracteres e incluir letras y números.'),
+      { code: 'auth/weak-password' }
+    );
   }
-  return auth;
-}
-
-export function watchAuthState(onChange, onError) {
-  return onAuthStateChanged(requireAuth(), onChange, onError);
-}
-
-export async function registerWithPassword(name, email, password) {
-  const credential = await createUserWithEmailAndPassword(requireAuth(), email, password);
-  await updateProfile(credential.user, { displayName: name });
-  return credential.user;
-}
-
-export async function loginWithPassword(email, password) {
-  const credential = await signInWithEmailAndPassword(requireAuth(), email, password);
-  return credential.user;
 }
 
 async function hashLocalPassword(password, salt, iterations) {
   if (!globalThis.crypto?.subtle || !globalThis.crypto?.getRandomValues) {
-    throw new Error('El registro local requiere un navegador moderno y una conexión segura (HTTPS o localhost).');
+    throw new Error('Tu navegador requiere un contexto seguro (HTTPS o localhost) para guardar credenciales.');
   }
   const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveBits']);
   const bits = await crypto.subtle.deriveBits({
@@ -70,6 +47,7 @@ function getLocalAccounts() {
 }
 
 export async function registerLocally(name, email, password) {
+  assertValidPassword(password);
   const normalizedEmail = email.trim().toLowerCase();
   const accounts = getLocalAccounts();
   if (accounts.some(account => account.email === normalizedEmail)) {
@@ -109,15 +87,21 @@ export async function loginLocally(email, password) {
   return { uid: account.uid, email: account.email, displayName: account.displayName };
 }
 
-export async function loginWithGoogle() {
-  const provider = new GoogleAuthProvider();
-  provider.setCustomParameters({ prompt: 'select_account' });
-  const credential = await signInWithPopup(requireAuth(), provider);
-  return credential.user;
-}
-
-export function logoutFromFirebase() {
-  return signOut(requireAuth());
+export async function resetLocalPassword(email, newPassword) {
+  assertValidPassword(newPassword);
+  const normalizedEmail = email.trim().toLowerCase();
+  const accounts = getLocalAccounts();
+  const account = accounts.find(item => item.email === normalizedEmail);
+  if (!account) {
+    throw Object.assign(new Error('No encontramos una cuenta registrada con ese correo.'), { code: 'auth/user-not-found' });
+  }
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const iterations = 120000;
+  account.salt = Array.from(salt, byte => byte.toString(16).padStart(2, '0')).join('');
+  account.iterations = iterations;
+  account.passwordHash = await hashLocalPassword(newPassword, salt, iterations);
+  localStorage.setItem(localAccountsKey, JSON.stringify(accounts));
+  return { uid: account.uid, email: account.email, displayName: account.displayName };
 }
 
 export function getAuthErrorMessage(error) {
@@ -125,12 +109,8 @@ export function getAuthErrorMessage(error) {
     'auth/email-already-in-use': 'Ya existe una cuenta con ese correo. Inicia sesión.',
     'auth/invalid-email': 'El correo electrónico no es válido.',
     'auth/invalid-credential': 'El correo o la contraseña no son correctos.',
-    'auth/weak-password': 'La contraseña debe tener al menos 6 caracteres.',
-    'auth/operation-not-allowed': 'Habilita el proveedor de acceso correspondiente en Firebase Authentication.',
-    'auth/popup-closed-by-user': 'Se cerró la ventana de Google antes de completar el acceso.',
-    'auth/popup-blocked': 'El navegador bloqueó la ventana de Google. Permite las ventanas emergentes e inténtalo de nuevo.',
-    'auth/unauthorized-domain': 'Agrega este dominio a los dominios autorizados en Firebase Authentication.',
-    'auth/network-request-failed': 'No se pudo conectar con Firebase. Revisa tu conexión e inténtalo de nuevo.'
+    'auth/user-not-found': 'No encontramos una cuenta registrada con ese correo.',
+    'auth/weak-password': 'La contraseña debe tener al menos 6 caracteres e incluir letras y números.'
   };
-  return messages[error.code] || error.message || `No se pudo autenticar la cuenta${error.code ? ` (${error.code})` : ''}.`;
+  return messages[error?.code] || error?.message || 'No se pudo autenticar la cuenta en este navegador.';
 }

@@ -1,23 +1,15 @@
 // AgroControl - Sistema Agropecuario y Gestión de Cultivos
 // Basado en los Mockups Oficiales de AgroControl (Omar Dangond, Deyner Herrera, Hervis Castellano, Daniel Vesga)
 import {
+  evaluatePasswordPolicy,
   getAuthErrorMessage,
-  isFirebaseConfigured,
-  loginWithGoogle,
   loginLocally,
-  loginWithPassword,
-  logoutFromFirebase,
   registerLocally,
-  registerWithPassword,
-  watchAuthState
+  resetLocalPassword
 } from './auth.js';
 
 // Initial Data Seeds
 const initialUsers = [
-  { id: 'usr-1', nombre: 'Juan Díaz', documento: '1098765432', correo: 'juan.diaz@agrocontrol.io', telefono: '3128901234', rol: 'agronomo', estado: 'activo' },
-  { id: 'usr-2', nombre: 'Carlos Mario Restrepo', documento: '1017123456', correo: 'carlos.restrepo@sena.edu.co', telefono: '3001234567', rol: 'administrador', estado: 'activo' },
-  { id: 'usr-3', nombre: 'María Fernanda Ruiz', documento: '1035456789', correo: 'maria.ruiz@sena.edu.co', telefono: '3204567890', rol: 'operario', estado: 'activo' },
-  { id: 'usr-4', nombre: 'Pedro Nel Gómez', documento: '70112233', correo: 'pedro.gomez@sena.edu.co', telefono: '3157788990', rol: 'operario', estado: 'inactivo' },
   { id: 'usr-tecnico-1', nombre: 'Juan Pérez Velásquez', documento: '71987654', correo: 'juan.perez@agrocontrol.io', telefono: '3109876543', rol: 'tecnico', estado: 'activo' },
   { id: 'usr-cliente-1', nombre: 'Cliente El Paraíso', documento: '9000000001', correo: 'cliente.paraiso@finca.com', telefono: '3204567890', rol: 'cliente', fincaId: 'ter-2', estado: 'activo' },
   { id: 'usr-cliente-2', nombre: 'Cliente San José', documento: '9000000002', correo: 'cliente.sanjose@finca.com', telefono: '3157788990', rol: 'cliente', fincaId: 'ter-4', estado: 'activo' }
@@ -553,12 +545,34 @@ class StateManager {
         }
       });
     }
+    savedUsers = savedUsers
+      .filter(u => u && (u.rol === 'cliente' || u.rol === 'tecnico' || u.authProvider))
+      .map(u => {
+        if (u.rol !== 'tecnico') {
+          return { ...u, rol: 'cliente' };
+        }
+        return u;
+      });
     localStorage.setItem('agro_users', JSON.stringify(savedUsers));
     this.users = savedUsers;
 
-    this.currentUser = null;
-    this.firebaseUserUid = null;
-    localStorage.removeItem('agro_session');
+    let savedSession = null;
+    try {
+      savedSession = JSON.parse(localStorage.getItem('agro_session'));
+    } catch (e) {
+      savedSession = null;
+    }
+    if (savedSession && savedSession.id) {
+      const matchedUser = this.users.find(u =>
+        u.id === savedSession.id || (u.authUid && savedSession.authUid && u.authUid === savedSession.authUid)
+      );
+      this.currentUser = matchedUser && matchedUser.estado !== 'inactivo' ? matchedUser : null;
+    } else {
+      this.currentUser = null;
+    }
+    if (!this.currentUser) {
+      localStorage.removeItem('agro_session');
+    }
 
     let savedFincas = [];
     try {
@@ -617,7 +631,7 @@ class StateManager {
   }
 
   get currentRole() {
-    return this.currentUser ? this.currentUser.rol : 'agronomo';
+    return this.currentUser?.rol === 'tecnico' ? 'tecnico' : 'cliente';
   }
 
   get activeFinca() {
@@ -671,11 +685,11 @@ class StateManager {
     );
 
     if (!foundUser && cleanId.length === 0) {
-      foundUser = this.users[0]; // Juan Díaz default
+      foundUser = this.users.find(u => u.rol === 'cliente') || this.users[0];
     }
 
     if (!foundUser) {
-      return { success: false, message: 'Usuario no registrado. Use juan.diaz@agrocontrol.io o carlos.restrepo@sena.edu.co' };
+      return { success: false, message: 'Usuario no registrado. Usa cliente.paraiso@finca.com o juan.perez@agrocontrol.io' };
     }
 
     this.currentUser = foundUser;
@@ -694,7 +708,7 @@ class StateManager {
     return { success: true, user: foundUser };
   }
 
-  setAuthenticatedUser(authUser, provider) {
+  setAuthenticatedUser(authUser, provider = 'local') {
     const email = (authUser.email || '').trim().toLowerCase();
     let user = this.users.find(existing => existing.authUid === authUser.uid);
 
@@ -708,6 +722,7 @@ class StateManager {
         correo: email,
         telefono: '',
         rol: 'cliente',
+        fincaIds: [],
         estado: 'activo'
       };
       this.users.push(user);
@@ -716,13 +731,15 @@ class StateManager {
     user.authProvider = provider;
     user.nombre = authUser.displayName || user.nombre || email.split('@')[0];
     user.correo = email;
+    if (provider === 'google-local' || provider === 'local' || !user.rol) {
+      user.rol = 'cliente';
+    }
     this.currentUser = user;
-    this.firebaseUserUid = provider === 'firebase' ? authUser.uid : null;
     this.activeView = 'dashboard';
     if (user.rol === 'cliente') {
       const fincaIds = getClientFincaIds(user);
-      if (!fincaIds.includes(this.selectedFincaId)) this.selectedFincaId = fincaIds[0] || '';
-      this.selectedLoteId = this.getLotesForFinca(this.selectedFincaId)[0]?.id || '';
+      this.selectedFincaId = fincaIds.includes(this.selectedFincaId) ? this.selectedFincaId : (fincaIds[0] || '');
+      this.selectedLoteId = this.selectedFincaId ? (this.getLotesForFinca(this.selectedFincaId)[0]?.id || '') : '';
     }
     localStorage.setItem('agro_session', JSON.stringify(user));
     this.save();
@@ -731,7 +748,6 @@ class StateManager {
 
   logout() {
     this.currentUser = null;
-    this.firebaseUserUid = null;
     localStorage.removeItem('agro_session');
   }
 }
@@ -960,7 +976,7 @@ window.openComplaintModal = function() {
   if (!container) return;
   const bodyHTML = `
     <form novalidate onsubmit="window.submitComplaint(event)" class="space-y-4">
-      ${renderFarmNameField('complaint-finca')}
+      ${renderFarmNameField('complaint-finca', state.activeFinca?.nombre || 'Sin finca asignada (opcional)')}
       <div>
         <label for="complaint-subject" class="block text-xs font-semibold text-slate-700 mb-1">Asunto *</label>
         <input id="complaint-subject" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs" placeholder="Describe brevemente el problema" />
@@ -1034,13 +1050,13 @@ window.submitComplaint = function(event) {
   if (state.currentRole !== 'cliente') return;
   if (!validateForm(event)) return;
   const finca = state.activeFinca;
-  if (!finca || !state.currentUser) return;
+  if (!state.currentUser) return;
   state.quejas.unshift({
     id: 'queja-' + Date.now(),
     clienteId: state.currentUser.id,
     cliente: state.currentUser.nombre,
-    fincaId: finca.id,
-    fincaNombre: finca.nombre,
+    fincaId: finca?.id || '',
+    fincaNombre: finca?.nombre || 'Sin finca asignada',
     asunto: document.getElementById('complaint-subject').value.trim(),
     descripcion: document.getElementById('complaint-description').value.trim(),
     fecha: new Date().toLocaleString('es-CO', { dateStyle: 'short', timeStyle: 'short' }),
@@ -1064,14 +1080,9 @@ window.updateComplaintStatus = function(complaintId, status) {
   window.showToast(status === 'Resuelta' ? 'Queja marcada como resuelta.' : 'Queja tomada para revisión.');
 };
 
-window.handleLogout = async function() {
-  try {
-    if (state.firebaseUserUid) await logoutFromFirebase();
-    state.logout();
-    updateUIState();
-  } catch (error) {
-    window.showToast(getAuthErrorMessage(error));
-  }
+window.handleLogout = function() {
+  state.logout();
+  updateUIState();
 };
 
 window.quickLogin = function(email) {
@@ -1093,12 +1104,19 @@ function renderHeader() {
     const availableFincas = state.currentRole === 'cliente'
       ? getVisibleFincas()
       : state.fincas;
-    fincaSelect.innerHTML = availableFincas.map(f => `
-      <option value="${f.id}" ${f.id === state.selectedFincaId ? 'selected' : ''}>
-        ${escapeHtml(f.nombre)}
-      </option>
-    `).join('');
-    fincaSelect.value = state.selectedFincaId;
+    if (availableFincas.length === 0) {
+      fincaSelect.innerHTML = '<option value="">Sin fincas registradas</option>';
+      fincaSelect.value = '';
+      fincaSelect.disabled = true;
+    } else {
+      fincaSelect.disabled = false;
+      fincaSelect.innerHTML = availableFincas.map(f => `
+        <option value="${f.id}" ${f.id === state.selectedFincaId ? 'selected' : ''}>
+          ${escapeHtml(f.nombre)}
+        </option>
+      `).join('');
+      fincaSelect.value = state.selectedFincaId;
+    }
   }
 
   if (!container) return;
@@ -1138,7 +1156,7 @@ function renderHeader() {
     `;
   } else {
     container.innerHTML = `
-      <button onclick="window.quickLogin('juan.diaz@agrocontrol.io')" class="px-3 py-1.5 bg-[#1B794B] hover:bg-[#166534] text-white text-xs font-semibold rounded-xl shadow-xs transition-all">
+      <button onclick="window.quickLogin('cliente.paraiso@finca.com')" class="px-3 py-1.5 bg-[#1B794B] hover:bg-[#166534] text-white text-xs font-semibold rounded-xl shadow-xs transition-all">
         Ingresar a AgroControl
       </button>
     `;
@@ -1153,7 +1171,7 @@ function initNavigation() {
   if (!navContainer) return;
 
   const navItems = [
-    { id: 'dashboard', label: state.currentRole === 'agronomo' ? 'Panel de ingeniería' : state.currentRole === 'cliente' ? 'Resumen' : state.currentRole === 'tecnico' ? 'Panel técnico' : 'Dashboard activo', icon: 'layout-dashboard' },
+    { id: 'dashboard', label: state.currentRole === 'tecnico' ? 'Panel técnico' : 'Resumen', icon: 'layout-dashboard' },
     ...(state.currentRole === 'cliente'
       ? [
         { id: 'fincas', label: 'Mi finca', icon: 'home' },
@@ -1166,19 +1184,17 @@ function initNavigation() {
         { id: 'produccion', label: 'Producción', icon: 'package' },
         { id: 'quejas', label: 'Mis solicitudes', icon: 'message-square' }
       ]
-      : state.currentRole === 'tecnico'
-        ? [{ id: 'quejas', label: 'Quejas de clientes', icon: 'message-square', badge: state.quejas.filter(q => q.estado !== 'Resuelta').length }, { id: 'sensores', label: 'Sensores', icon: 'cpu' }, { id: 'alertas', label: 'Alertas', icon: 'bell', badge: state.alertas.length }]
-        : [
-          { id: 'fincas', label: 'Fincas', icon: 'home' },
-          { id: 'terrenos', label: 'Terrenos y lotes', icon: 'map' },
-          { id: 'cultivos', label: 'Cultivos', icon: 'sprout' },
-          { id: 'sensores', label: 'Sensores', icon: 'cpu' },
-          { id: 'clima', label: 'Clima', icon: 'cloud-sun' },
-          { id: 'alertas', label: 'Alertas', icon: 'bell', badge: state.alertas.length },
-          { id: 'actividades', label: 'Actividades', icon: 'calendar-check' },
-          { id: 'produccion', label: 'Producción', icon: 'package' },
-          ...(state.currentRole === 'administrador' ? [{ id: 'usuarios', label: 'Usuarios', icon: 'users' }, { id: 'configuracion', label: 'Configuración', icon: 'settings' }] : [])
-        ])
+      : [
+        { id: 'fincas', label: 'Fincas', icon: 'home' },
+        { id: 'terrenos', label: 'Terrenos y lotes', icon: 'map' },
+        { id: 'cultivos', label: 'Cultivos', icon: 'sprout' },
+        { id: 'sensores', label: 'Sensores', icon: 'cpu' },
+        { id: 'clima', label: 'Clima', icon: 'cloud-sun' },
+        { id: 'alertas', label: 'Alertas', icon: 'bell', badge: state.alertas.length },
+        { id: 'actividades', label: 'Actividades', icon: 'calendar-check' },
+        { id: 'produccion', label: 'Producción', icon: 'package' },
+        { id: 'quejas', label: 'Quejas de clientes', icon: 'message-square', badge: state.quejas.filter(q => q.estado !== 'Resuelta').length }
+      ])
   ];
 
   navContainer.innerHTML = navItems.map(item => {
@@ -1231,11 +1247,8 @@ function renderCurrentView() {
   const main = document.getElementById('main-content');
   if (!main) return;
 
-  const clientViews = ['dashboard', 'fincas', 'terrenos', 'cultivos', 'ficha_cultivo', 'sensores', 'clima', 'alertas', 'actividades', 'produccion', 'quejas'];
-  if (state.currentRole === 'cliente' && !clientViews.includes(state.activeView)) {
-    state.activeView = 'dashboard';
-  }
-  if (state.currentRole === 'tecnico' && !['dashboard', 'quejas', 'sensores', 'alertas'].includes(state.activeView)) {
+  const allowedViews = ['dashboard', 'fincas', 'terrenos', 'cultivos', 'ficha_cultivo', 'sensores', 'clima', 'alertas', 'actividades', 'produccion', 'quejas'];
+  if (!allowedViews.includes(state.activeView)) {
     state.activeView = 'dashboard';
   }
 
@@ -1273,12 +1286,6 @@ function renderCurrentView() {
     case 'produccion':
       main.innerHTML = renderProduccionView();
       break;
-    case 'usuarios':
-      main.innerHTML = renderUsuariosView();
-      break;
-    case 'configuracion':
-      main.innerHTML = renderConfiguracionView();
-      break;
     default:
       main.innerHTML = renderDashboardView();
   }
@@ -1287,301 +1294,29 @@ function renderCurrentView() {
 }
 
 // ----------------------------------------------------
-// SCREEN 1: DASHBOARD GENERAL (Mockup Page 7)
+// SCREEN 1: DASHBOARD GENERAL (Cliente y Técnico)
 // ----------------------------------------------------
 function renderDashboardView() {
-  if (state.currentRole === 'agronomo') return renderEngineerDashboardView();
-  if (state.currentRole === 'cliente') return renderClientDashboardView();
   if (state.currentRole === 'tecnico') return renderTechnicianDashboardView();
-  return `
-    <div class="space-y-6">
-      <!-- 4 Top KPI Cards (Page 7) -->
-      <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-2xs">
-          <p class="text-3xl font-extrabold text-slate-900 tracking-tight font-mono">12</p>
-          <p class="text-xs font-semibold text-slate-500 mt-1">Cultivos activos</p>
-        </div>
-
-        <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-2xs">
-          <p class="text-3xl font-extrabold text-slate-900 tracking-tight font-mono">8</p>
-          <p class="text-xs font-semibold text-slate-500 mt-1">Lotes registrados</p>
-        </div>
-
-        <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-2xs">
-          <p class="text-3xl font-extrabold text-slate-900 tracking-tight font-mono">24</p>
-          <p class="text-xs font-semibold text-slate-500 mt-1">Sensores activos</p>
-        </div>
-
-        <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-2xs">
-          <p class="text-3xl font-extrabold text-amber-600 tracking-tight font-mono">3</p>
-          <p class="text-xs font-semibold text-slate-500 mt-1">Alertas activas</p>
-        </div>
-      </div>
-
-      <!-- Main Section: Big Chart (Left) + Climate & Real-Time Sensors (Right) -->
-      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <!-- Main Chart: Humedad del suelo durante los últimos 7 días -->
-        <div class="lg:col-span-2 bg-white rounded-2xl p-6 border border-slate-200/80 shadow-2xs flex flex-col justify-between">
-          <div class="flex items-center justify-between mb-4">
-            <h3 class="font-bold text-slate-900 text-sm flex items-center gap-2">
-              <i data-lucide="droplet" class="w-4 h-4 text-emerald-600"></i>
-              Humedad del suelo durante los últimos 7 días
-            </h3>
-            <span class="text-xs text-slate-400 font-mono">Promedio: 58.4%</span>
-          </div>
-
-          <!-- High-Fidelity SVG Curved Area Graph -->
-          <div class="relative w-full h-64">
-            <svg class="w-full h-full overflow-visible" viewBox="0 0 600 220" preserveAspectRatio="none">
-              <defs>
-                <linearGradient id="moistureGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-                  <stop offset="0%" stop-color="#22c55e" stop-opacity="0.35" />
-                  <stop offset="70%" stop-color="#22c55e" stop-opacity="0.08" />
-                  <stop offset="100%" stop-color="#22c55e" stop-opacity="0.0" />
-                </linearGradient>
-              </defs>
-
-              <!-- Gridlines -->
-              <line x1="0" y1="40" x2="600" y2="40" stroke="#f1f5f9" stroke-width="1" />
-              <line x1="0" y1="90" x2="600" y2="90" stroke="#f1f5f9" stroke-width="1" />
-              <line x1="0" y1="140" x2="600" y2="140" stroke="#f1f5f9" stroke-width="1" />
-              <line x1="0" y1="190" x2="600" y2="190" stroke="#f1f5f9" stroke-width="1" />
-
-              <!-- Smooth Area -->
-              <path
-                d="M 0,160 Q 75,170 150,140 T 300,120 T 450,50 T 540,110 T 600,125 L 600,210 L 0,210 Z"
-                fill="url(#moistureGrad)"
-              />
-
-              <!-- Smooth Line Curve -->
-              <path
-                d="M 0,160 Q 75,170 150,140 T 300,120 T 450,50 T 540,110 T 600,125"
-                fill="none"
-                stroke="#16a34a"
-                stroke-width="3"
-                stroke-linecap="round"
-              />
-
-              <!-- Highlight Peak Point (at 450, 50) -->
-              <circle cx="450" cy="50" r="5" fill="#16a34a" stroke="#ffffff" stroke-width="2.5" />
-              <circle cx="300" cy="120" r="4" fill="#16a34a" />
-              <circle cx="150" cy="140" r="4" fill="#16a34a" />
-            </svg>
-          </div>
-
-          <!-- Chart Time Labels -->
-          <div class="flex justify-between text-[11px] font-mono text-slate-400 pt-3 border-t border-slate-100">
-            <span>2:00</span>
-            <span>5:00</span>
-            <span>9:00</span>
-            <span>13:00</span>
-            <span>17:00</span>
-            <span>21:00</span>
-          </div>
-        </div>
-
-        <!-- Right Side: Climate and Real-Time Sensors -->
-        <div class="space-y-4">
-          <!-- Condiciones Climáticas Actuales (Page 7) -->
-          <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-2xs space-y-3">
-            <div class="flex items-center justify-between">
-              <h4 class="font-bold text-slate-900 text-xs uppercase tracking-wider text-slate-500">
-                Condiciones climáticas actuales
-              </h4>
-              <i data-lucide="cloud-sun" class="w-4 h-4 text-amber-500"></i>
-            </div>
-            <div class="grid grid-cols-2 gap-3 pt-1">
-              <div class="p-3 bg-slate-50 rounded-xl">
-                <span class="text-2xl font-black text-slate-900 font-mono">24°C</span>
-                <p class="text-[11px] text-slate-500">Temperatura</p>
-              </div>
-              <div class="p-3 bg-slate-50 rounded-xl">
-                <span class="text-2xl font-black text-slate-900 font-mono">68%</span>
-                <p class="text-[11px] text-slate-500">Humedad (12 mm)</p>
-              </div>
-              <div class="p-3 bg-slate-50 rounded-xl">
-                <span class="text-lg font-bold text-slate-900 font-mono">120 W/m²</span>
-                <p class="text-[11px] text-slate-500">Radiación solar</p>
-              </div>
-              <div class="p-3 bg-slate-50 rounded-xl">
-                <span class="text-lg font-bold text-slate-900 font-mono">8 km/h</span>
-                <p class="text-[11px] text-slate-500">Viento NW</p>
-              </div>
-            </div>
-          </div>
-
-          <!-- Sensores en Tiempo Real (Page 7) -->
-          <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-2xs space-y-3">
-            <div class="flex items-center justify-between">
-              <h4 class="font-bold text-slate-900 text-xs uppercase tracking-wider text-slate-500">
-                Sensores en tiempo real
-              </h4>
-              <i data-lucide="activity" class="w-4 h-4 text-emerald-600"></i>
-            </div>
-            <div class="grid grid-cols-2 gap-3 pt-1">
-              <div class="border border-slate-100 p-2.5 rounded-xl">
-                <p class="text-xs text-slate-500">Humedad suelo</p>
-                <p class="text-xl font-bold text-emerald-700 font-mono">58%</p>
-              </div>
-              <div class="border border-slate-100 p-2.5 rounded-xl">
-                <p class="text-xs text-slate-500">Temp ambiente</p>
-                <p class="text-xl font-bold text-slate-900 font-mono">24°C</p>
-              </div>
-              <div class="border border-slate-100 p-2.5 rounded-xl">
-                <p class="text-xs text-slate-500">Radiación</p>
-                <p class="text-base font-bold text-slate-900 font-mono">620 W/m²</p>
-              </div>
-              <div class="border border-slate-100 p-2.5 rounded-xl">
-                <p class="text-xs text-slate-500">Suelo pH</p>
-                <p class="text-base font-bold text-slate-900 font-mono">6.5</p>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Bottom Row: Alertas Recientes & Actividades Recientes (Page 7) -->
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <!-- Alertas Recientes -->
-        <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-2xs space-y-3">
-          <div class="flex items-center justify-between border-b border-slate-100 pb-2">
-            <h4 class="font-bold text-slate-900 text-xs flex items-center gap-2">
-              <i data-lucide="bell-ring" class="w-4 h-4 text-amber-500"></i>
-              Alertas recientes
-            </h4>
-            <button onclick="window.switchView('alertas')" class="text-xs text-emerald-700 font-semibold hover:underline">
-              Ver todas (${getVisibleRecords(state.alertas).length})
-            </button>
-          </div>
-          <div class="space-y-2.5">
-            ${getVisibleRecords(state.alertas).map(a => `
-              <div class="flex items-start gap-3 p-2.5 rounded-xl hover:bg-slate-50 transition-colors">
-                <span class="w-2.5 h-2.5 rounded-full mt-1.5 ${a.severidad === 'Advertencia' ? 'bg-amber-500' : 'bg-emerald-500'}"></span>
-                <div class="flex-1 min-w-0">
-                  <p class="text-xs font-bold text-slate-800 leading-snug">${a.titulo}</p>
-                  <p class="text-[11px] text-slate-500 line-clamp-1">${a.detalle}</p>
-                </div>
-                <span class="text-[10px] text-slate-400 whitespace-nowrap">${a.fecha}</span>
-              </div>
-            `).join('')}
-          </div>
-        </div>
-
-        <!-- Actividades Recientes -->
-        <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-2xs space-y-3">
-          <div class="flex items-center justify-between border-b border-slate-100 pb-2">
-            <h4 class="font-bold text-slate-900 text-xs flex items-center gap-2">
-              <i data-lucide="calendar" class="w-4 h-4 text-emerald-600"></i>
-              Actividades recientes
-            </h4>
-            <button onclick="window.switchView('actividades')" class="text-xs text-emerald-700 font-semibold hover:underline">
-              Ver bitácora
-            </button>
-          </div>
-          <div class="space-y-2.5">
-            ${getVisibleRecords(state.actividades).slice(0, 3).map(act => `
-              <div class="flex items-start gap-3 p-2.5 rounded-xl hover:bg-slate-50 transition-colors">
-                <div class="p-1.5 bg-emerald-50 text-emerald-700 rounded-lg">
-                  <i data-lucide="check" class="w-3.5 h-3.5"></i>
-                </div>
-                <div class="flex-1 min-w-0">
-                  <p class="text-xs font-bold text-slate-800 leading-snug">${act.tipoActividad}</p>
-                  <p class="text-[11px] text-slate-500 line-clamp-1">${act.descripcion} · ${act.responsable}</p>
-                </div>
-                <span class="text-[10px] text-slate-400 whitespace-nowrap">${act.fecha}</span>
-              </div>
-            `).join('')}
-          </div>
-        </div>
-      </div>
-    </div>
-  `;
-}
-
-function renderEngineerDashboardView() {
-  const finca = state.activeFinca;
-  const lots = state.getLotesForFinca(finca.id);
-  const warnings = state.alertas.filter(alert => alert.severidad === 'Advertencia').length;
-  const openComplaints = state.quejas.filter(complaint => complaint.estado !== 'Resuelta').length;
-  return `
-    <div class="space-y-5">
-      <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div>
-          <p class="text-xs font-semibold uppercase tracking-wider text-emerald-700">Panel de Ingeniería Agronómica</p>
-          <h1 class="text-2xl font-bold tracking-tight text-slate-900">Resumen de campo</h1>
-          <p class="text-xs text-slate-500 mt-1">${finca.nombre} · ${finca.ubicacion}</p>
-        </div>
-        <button onclick="window.switchView('terrenos')" class="inline-flex items-center justify-center gap-2 px-4 py-2 bg-[#1B794B] hover:bg-[#166534] text-white text-xs font-semibold rounded-xl">
-          <i data-lucide="map" class="w-4 h-4"></i> Abrir mapa de lotes
-        </button>
-      </header>
-      <div class="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
-        ${[
-          ['Lotes bajo seguimiento', lots.length, 'map'],
-          ['Sensores activos', finca.sensoresActivos, 'cpu'],
-          ['Alertas por revisar', warnings, 'triangle-alert'],
-          ['Solicitudes de clientes', openComplaints, 'message-square']
-        ].map(([label, value, icon]) => `
-          <article class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm">
-            <i data-lucide="${icon}" class="w-4 h-4 text-emerald-700"></i>
-            <p class="mt-3 text-2xl font-bold text-slate-900">${value}</p>
-            <p class="text-[11px] sm:text-xs text-slate-500">${label}</p>
-          </article>
-        `).join('')}
-      </div>
-      <div class="grid grid-cols-1 xl:grid-cols-3 gap-4">
-        <section class="xl:col-span-2 bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm">
-          <div class="flex items-center justify-between gap-3 mb-4">
-            <div>
-              <h2 class="font-bold text-slate-900 text-sm">Condición de los lotes</h2>
-              <p class="text-xs text-slate-500">Lecturas y estado actual de la finca activa</p>
-            </div>
-            <button onclick="window.switchView('terrenos')" class="text-xs font-semibold text-emerald-700">Ver todos</button>
-          </div>
-          <div class="space-y-3">
-            ${lots.slice(0, 4).map(lot => `
-              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 rounded-xl bg-slate-50">
-                <div class="min-w-0">
-                  <p class="text-xs font-semibold text-slate-800 truncate">${lot.identificador}</p>
-                  <p class="text-[11px] text-slate-500">${lot.cultivoNombre} · ${lot.area} Ha</p>
-                </div>
-                <div class="flex items-center gap-3 text-xs">
-                  <span class="font-mono font-semibold ${lot.humedadSuelo < 40 ? 'text-amber-700' : 'text-emerald-700'}">${lot.humedadSuelo}% humedad</span>
-                  <span class="rounded-full px-2 py-1 text-[10px] font-bold ${lot.estado === 'Saludable' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${lot.estado}</span>
-                </div>
-              </div>
-            `).join('')}
-          </div>
-        </section>
-        <section class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm">
-          <h2 class="font-bold text-slate-900 text-sm">Agenda técnica</h2>
-          <p class="text-xs text-slate-500 mt-1 mb-4">Actividades recientes para dar seguimiento</p>
-          <div class="space-y-3">
-            ${state.actividades.slice(0, 4).map(activity => `
-              <div class="border-l-2 border-emerald-500 pl-3">
-                <p class="text-xs font-semibold text-slate-800">${activity.tipoActividad}</p>
-                <p class="text-[11px] text-slate-500">${activity.descripcion}</p>
-                <p class="text-[10px] text-slate-400 mt-1">${activity.fecha} · ${activity.responsable}</p>
-              </div>
-            `).join('')}
-          </div>
-          <button onclick="window.switchView('alertas')" class="mt-4 inline-flex items-center gap-2 text-xs font-semibold text-emerald-700">
-            Revisar alertas <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
-          </button>
-        </section>
-      </div>
-    </div>
-  `;
+  return renderClientDashboardView();
 }
 
 function renderClientDashboardView() {
   const finca = state.activeFinca;
   if (!finca) {
     return `
-      <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
-        <p class="text-xs font-semibold uppercase tracking-wider text-emerald-700">Portal del cliente</p>
-        <h1 class="text-2xl font-bold text-slate-900 mt-1">Hola, ${escapeHtml(state.currentUser.nombre)}</h1>
-        <p class="text-sm text-slate-600 mt-2">Aún no tienes fincas asociadas. Ve a “Mi finca” en el menú lateral para agregar una.</p>
+      <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-5">
+        <div class="space-y-1.5 max-w-xl">
+          <p class="text-xs font-semibold uppercase tracking-wider text-emerald-700">Portal del cliente</p>
+          <h1 class="text-2xl font-bold text-slate-900">Hola, ${escapeHtml(state.currentUser.nombre)}</h1>
+          <p class="text-sm text-slate-600">
+            Aún no tienes fincas asociadas a tu cuenta. Agrega tu primera finca para comenzar a consultar lotes, cultivos y sensores.
+          </p>
+        </div>
+        <button onclick="window.openNewFincaModal()" class="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-[#1B794B] hover:bg-[#166534] text-white text-xs font-semibold rounded-xl shadow-xs transition-colors shrink-0">
+          <i data-lucide="house-plus" class="w-4 h-4"></i>
+          <span>Agregar mi finca</span>
+        </button>
       </section>
     `;
   }
@@ -1801,8 +1536,22 @@ function renderFincasView() {
         </div>
       </div>
 
-      <!-- Content: Grid of Farm Cards or Table -->
-      ${isTarjetas ? `
+      <!-- Content: Grid of Farm Cards, Empty State, or Table -->
+      ${fincas.length === 0 ? `
+        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-2xs p-8 text-center space-y-4">
+          <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-700 flex items-center justify-center mx-auto">
+            <i data-lucide="home" class="w-6 h-6"></i>
+          </div>
+          <div class="space-y-1 max-w-md mx-auto">
+            <h2 class="text-base font-bold text-slate-900">Aún no tienes fincas registradas</h2>
+            <p class="text-xs text-slate-500">Agrega tu primera finca para visualizar su área, cultivos y monitoreo desde tu cuenta.</p>
+          </div>
+          <button onclick="window.openNewFincaModal()" class="inline-flex items-center justify-center gap-2 px-4 py-2 bg-[#1B794B] hover:bg-[#166534] text-white text-xs font-semibold rounded-xl shadow-xs transition-colors">
+            <i data-lucide="house-plus" class="w-4 h-4"></i>
+            <span>Agregar mi finca</span>
+          </button>
+        </div>
+      ` : isTarjetas ? `
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
           ${fincas.map(f => {
             const isSelected = f.id === state.selectedFincaId;
@@ -1911,6 +1660,23 @@ function renderFincasView() {
 // ----------------------------------------------------
 function renderTerrenosView() {
   const currentFinca = state.activeFinca;
+  if (!currentFinca) {
+    return `
+      <div class="bg-white rounded-2xl border border-slate-200/80 shadow-2xs p-8 text-center space-y-4">
+        <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-700 flex items-center justify-center mx-auto">
+          <i data-lucide="map" class="w-6 h-6"></i>
+        </div>
+        <div class="space-y-1 max-w-md mx-auto">
+          <h1 class="text-lg font-bold text-slate-900">Agrega una finca para ver tus lotes</h1>
+          <p class="text-xs text-slate-500">Cuando registres tu finca, podrás visualizar su mapa y la información de cada lote.</p>
+        </div>
+        <button onclick="window.openNewFincaModal()" class="inline-flex items-center justify-center gap-2 px-4 py-2 bg-[#1B794B] hover:bg-[#166534] text-white text-xs font-semibold rounded-xl shadow-xs transition-colors">
+          <i data-lucide="house-plus" class="w-4 h-4"></i>
+          <span>Agregar mi finca</span>
+        </button>
+      </div>
+    `;
+  }
   const fincaLotes = state.getLotesForFinca(currentFinca.id);
   const visibleLotes = fincaLotes.filter(l =>
     (!state.loteEstadoFilter ||
@@ -2846,185 +2612,7 @@ function renderProduccionView() {
   `;
 }
 
-function renderUsuariosView() {
-  return `
-    <div class="space-y-5">
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 class="text-2xl font-bold tracking-tight text-slate-900">Usuarios y Permisos</h1>
-          <p class="text-xs text-slate-500 mt-0.5">Control de acceso por perfil: ingeniería, cliente, técnico, operario y administración.</p>
-        </div>
-        <button onclick="window.openNewUserModal()" class="px-4 py-2 bg-[#1B794B] hover:bg-[#166534] text-white text-xs font-semibold rounded-xl shadow-xs transition-all flex items-center gap-2">
-          <i data-lucide="plus" class="w-4 h-4"></i>
-          <span>Registrar Usuario</span>
-        </button>
-      </div>
 
-      <div class="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">
-        <div class="overflow-x-auto">
-        <table class="w-full min-w-[720px] text-left text-xs">
-          <thead class="bg-slate-50 text-slate-600 font-semibold border-b border-slate-200">
-            <tr>
-              <th class="p-3.5">Nombre</th>
-              <th class="p-3.5">Correo</th>
-              <th class="p-3.5">Documento</th>
-              <th class="p-3.5">Rol</th>
-              <th class="p-3.5">Finca</th>
-              <th class="p-3.5">Estado</th>
-              <th class="p-3.5 text-right">Sesión Rápida</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-slate-100">
-            ${state.users.map(u => `
-              <tr class="hover:bg-slate-50/70 transition-colors">
-                <td class="p-3.5 font-bold text-slate-900">${escapeHtml(u.nombre)}</td>
-                <td class="p-3.5 text-slate-600 font-mono">${escapeHtml(u.correo)}</td>
-                <td class="p-3.5 font-mono text-slate-500">${escapeHtml(u.documento)}</td>
-                <td class="p-3.5">
-                  <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${u.rol === 'agronomo' ? 'bg-emerald-50 text-emerald-800' : 'bg-slate-100 text-slate-700'}">
-                    ${u.rol}
-                  </span>
-                </td>
-                <td class="p-3.5 text-slate-600">${state.fincas.find(finca => finca.id === u.fincaId)?.nombre || '—'}</td>
-                <td class="p-3.5">
-                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${u.estado === 'activo' ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}">
-                    ${u.estado}
-                  </span>
-                </td>
-                <td class="p-3.5 text-right">
-                  <button onclick="window.quickLogin(this.dataset.email)" data-email="${escapeHtml(u.correo)}" class="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-[11px] font-semibold">
-                    Iniciar como
-                  </button>
-                </td>
-              </tr>
-            `).join('')}
-          </tbody>
-        </table>
-        </div>
-      </div>
-    </div>
-  `;
-}
-
-window.openNewUserModal = function() {
-  const container = document.getElementById('modal-container');
-  if (!container) return;
-  const farmOptions = state.fincas.map(finca => `<option value="${finca.id}">${finca.nombre}</option>`).join('');
-  const bodyHTML = `
-    <form novalidate onsubmit="window.saveNewAppUser(event)" class="space-y-4">
-      <div>
-        <label for="app-user-name" class="block text-xs font-semibold text-slate-700 mb-1">Nombre completo *</label>
-        <input id="app-user-name" name="nombre" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs" />
-      </div>
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <div>
-          <label for="app-user-document" class="block text-xs font-semibold text-slate-700 mb-1">Documento *</label>
-          <input id="app-user-document" name="documento" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs" />
-        </div>
-        <div>
-          <label for="app-user-email" class="block text-xs font-semibold text-slate-700 mb-1">Correo electrónico *</label>
-          <input id="app-user-email" name="correo" type="email" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs" />
-        </div>
-      </div>
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <div>
-          <label for="app-user-role" class="block text-xs font-semibold text-slate-700 mb-1">Rol *</label>
-          <select id="app-user-role" name="rol" required onchange="document.getElementById('app-user-farm-field').classList.toggle('hidden', this.value !== 'cliente'); document.getElementById('app-user-farm').required = this.value === 'cliente'" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs">
-            <option value="cliente">Cliente (finca)</option>
-            <option value="tecnico">Técnico (quejas)</option>
-            <option value="agronomo">Ingeniero agrónomo</option>
-            <option value="operario">Operario</option>
-            <option value="administrador">Administrador</option>
-          </select>
-        </div>
-        <div id="app-user-farm-field">
-          <label for="app-user-farm" class="block text-xs font-semibold text-slate-700 mb-1">Finca asignada *</label>
-          <select id="app-user-farm" name="fincaId" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs">
-            <option value="">Selecciona una finca</option>
-            ${farmOptions}
-          </select>
-        </div>
-      </div>
-      <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
-        <button type="button" onclick="window.closeModal()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs rounded-xl">Cancelar</button>
-        <button type="submit" class="px-4 py-2 bg-[#1B794B] hover:bg-[#166534] text-white font-semibold text-xs rounded-xl">Registrar usuario</button>
-      </div>
-    </form>
-  `;
-  container.innerHTML = renderModalWrapper('Registrar Usuario', 'user-plus', bodyHTML);
-  if (window.lucide) window.lucide.createIcons();
-};
-
-window.saveNewAppUser = function(event) {
-  event.preventDefault();
-  if (!validateForm(event)) return;
-  const form = event.currentTarget;
-  const nombre = form.elements.nombre.value.trim();
-  const documento = form.elements.documento.value.trim();
-  const correo = form.elements.correo.value.trim().toLowerCase();
-  const duplicate = state.users.some(user =>
-    user.documento === documento || user.correo?.toLowerCase() === correo
-  );
-  if (duplicate) {
-    let feedback = form.querySelector('[data-form-feedback]');
-    if (!feedback) {
-      feedback = document.createElement('p');
-      feedback.dataset.formFeedback = '';
-      feedback.className = 'text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2';
-      feedback.setAttribute('role', 'alert');
-      form.prepend(feedback);
-    }
-    feedback.textContent = 'Ya existe un usuario con ese documento o correo.';
-    return;
-  }
-  const role = form.elements.rol.value;
-  state.users.push({
-    id: 'usr-' + Date.now(),
-    nombre,
-    documento,
-    correo,
-    telefono: '',
-    rol: role,
-    ...(role === 'cliente' ? { fincaId: form.elements.fincaId.value } : {}),
-    estado: 'activo'
-  });
-  state.save();
-  window.closeModal();
-  renderCurrentView();
-  window.showToast('Registro exitoso. El usuario quedó creado correctamente.');
-};
-
-function renderConfiguracionView() {
-  return `
-    <div class="space-y-6 max-w-4xl">
-      <div>
-        <h1 class="text-2xl font-bold tracking-tight text-slate-900">Configuración del Sistema</h1>
-        <p class="text-xs text-slate-500 mt-0.5">Parámetros de telemetría, frecuencias de muestreo y umbrales de alerta.</p>
-      </div>
-
-      <div class="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-2xs space-y-4">
-        <h3 class="font-bold text-slate-900 text-sm">Créditos y Autores de AgroControl</h3>
-        <p class="text-xs text-slate-600 leading-relaxed">
-          Sistema agropecuario desarrollado bajo los lineamientos y especificaciones técnicas oficiales por:
-        </p>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-          <div class="p-3 bg-slate-50 rounded-xl border border-slate-200 font-medium text-slate-800">
-            🌱 <strong>Omar Leonardo Dangond Rueda</strong>
-          </div>
-          <div class="p-3 bg-slate-50 rounded-xl border border-slate-200 font-medium text-slate-800">
-            🌱 <strong>Deyner Styck Herrera Correa</strong>
-          </div>
-          <div class="p-3 bg-slate-50 rounded-xl border border-slate-200 font-medium text-slate-800">
-            🌱 <strong>Hervis Augusto Castellano Pedraza</strong>
-          </div>
-          <div class="p-3 bg-slate-50 rounded-xl border border-slate-200 font-medium text-slate-800">
-            🌱 <strong>Daniel Mauricio Vesga Tibaduiza</strong>
-          </div>
-        </div>
-      </div>
-    </div>
-  `;
-}
 
 // ----------------------------------------------------
 // LOGIN SCREEN (Mockup Page 2)
@@ -3050,7 +2638,7 @@ function renderLoginScreen(mode = 'login') {
           <div class="space-y-1">
             <h2 class="text-2xl font-bold tracking-tight text-slate-900">${isRegistration ? 'Crea tu cuenta' : 'Bienvenido a AgroControl'}</h2>
             <p class="text-xs text-slate-500 leading-relaxed">
-                ${isRegistration ? 'No necesitas Gmail: usa cualquier correo válido y crea una contraseña.' : 'Accede con cualquier correo registrado y tu contraseña, o continúa con Google.'}
+                ${isRegistration ? 'Usa cualquier correo válido y crea una contraseña segura. Tu información se guarda en esta página.' : 'Accede con tu correo y contraseña, continúa con Google o usa un perfil rápido.'}
             </p>
           </div>
         </div>
@@ -3066,7 +2654,7 @@ function renderLoginScreen(mode = 'login') {
           </div>
           ` : ''}
           <div>
-            <label for="${isRegistration ? 'register-email' : 'login-email'}" class="block text-xs font-semibold text-slate-700 mb-1">Correo electrónico${isRegistration ? ' (no necesitas Gmail)' : ''}</label>
+            <label for="${isRegistration ? 'register-email' : 'login-email'}" class="block text-xs font-semibold text-slate-700 mb-1">Correo electrónico</label>
             <div class="relative">
               <i data-lucide="mail" class="w-4 h-4 text-slate-400 absolute left-3 top-3"></i>
               <input
@@ -3083,23 +2671,78 @@ function renderLoginScreen(mode = 'login') {
           <div>
             <div class="flex items-center justify-between mb-1">
               <label for="${isRegistration ? 'register-password' : 'login-pass'}" class="block text-xs font-semibold text-slate-700">Contraseña</label>
-              ${isRegistration ? '' : `<button type="button" onclick="window.showLoginMessage('La recuperación de contraseña estará disponible próximamente.')" class="text-[11px] text-emerald-700 hover:underline">
+              ${isRegistration ? '' : `<button type="button" onclick="window.openForgotPasswordModal()" class="text-[11px] text-emerald-700 hover:underline">
                 ¿Olvidaste tu contraseña?
               </button>`}
             </div>
             <div class="relative">
-              <i data-lucide="lock" class="w-4 h-4 text-slate-400 absolute left-3 top-3"></i>
+              <i data-lucide="lock" class="w-4 h-4 text-slate-400 absolute left-3 top-2.5"></i>
               <input
                 type="password"
                 id="${isRegistration ? 'register-password' : 'login-pass'}"
                 autocomplete="${isRegistration ? 'new-password' : 'current-password'}"
                 minlength="6"
                 required
-                class="w-full pl-9 pr-10 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600 transition-all"
-                placeholder="Mínimo 6 caracteres"
+                ${isRegistration ? 'oninput="window.updatePasswordValidationUI()"' : ''}
+                class="w-full pl-9 pr-11 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600 transition-all"
+                placeholder="${isRegistration ? 'Mínimo 6 caracteres (letras y números)' : 'Ingresa tu contraseña'}"
               />
+              <button
+                type="button"
+                onclick="window.togglePasswordVisibility('${isRegistration ? 'register-password' : 'login-pass'}', this)"
+                aria-label="Mostrar contraseña"
+                aria-pressed="false"
+                class="absolute right-1 top-1/2 -translate-y-1/2 w-9 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 transition-colors"
+              >
+                <i data-lucide="eye" class="w-4 h-4"></i>
+              </button>
             </div>
+            ${isRegistration ? `
+            <ul id="password-checklist" class="mt-2 space-y-1 text-[11px] text-slate-500" aria-live="polite">
+              <li data-rule="length" class="flex items-center gap-1.5 transition-colors duration-150">
+                <i data-lucide="circle" class="w-3.5 h-3.5 shrink-0"></i>
+                <span>Mínimo 6 caracteres</span>
+              </li>
+              <li data-rule="letter" class="flex items-center gap-1.5 transition-colors duration-150">
+                <i data-lucide="circle" class="w-3.5 h-3.5 shrink-0"></i>
+                <span>Al menos una letra (A-Z)</span>
+              </li>
+              <li data-rule="number" class="flex items-center gap-1.5 transition-colors duration-150">
+                <i data-lucide="circle" class="w-3.5 h-3.5 shrink-0"></i>
+                <span>Al menos un número (0-9)</span>
+              </li>
+            </ul>
+            ` : ''}
           </div>
+
+          ${isRegistration ? `
+          <div>
+            <label for="register-password-confirm" class="block text-xs font-semibold text-slate-700 mb-1">Confirmar contraseña</label>
+            <div class="relative">
+              <i data-lucide="lock" class="w-4 h-4 text-slate-400 absolute left-3 top-2.5"></i>
+              <input
+                type="password"
+                id="register-password-confirm"
+                autocomplete="new-password"
+                minlength="6"
+                required
+                oninput="window.updatePasswordValidationUI()"
+                class="w-full pl-9 pr-11 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600 transition-all"
+                placeholder="Repite tu contraseña"
+              />
+              <button
+                type="button"
+                onclick="window.togglePasswordVisibility('register-password-confirm', this)"
+                aria-label="Mostrar confirmación de contraseña"
+                aria-pressed="false"
+                class="absolute right-1 top-1/2 -translate-y-1/2 w-9 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 transition-colors"
+              >
+                <i data-lucide="eye" class="w-4 h-4"></i>
+              </button>
+            </div>
+            <p id="password-match-status" class="hidden mt-1.5 flex items-center gap-1.5 text-[11px]" role="status" aria-live="polite"></p>
+          </div>
+          ` : ''}
 
           <button type="submit" class="w-full py-2.5 bg-[#1B794B] hover:bg-[#166534] text-white font-bold text-xs rounded-xl shadow-xs transition-all">
             ${isRegistration ? 'Crear cuenta' : 'Iniciar sesión'}
@@ -3116,21 +2759,14 @@ function renderLoginScreen(mode = 'login') {
             Continuar con Google
           </button>
 
-          ${isFirebaseConfigured ? '' : `
           <div class="pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
-            <span>Cuenta local en este navegador:</span>
-            <div class="flex flex-wrap gap-x-1.5 gap-y-1">
-              <button type="button" onclick="window.quickLogin('juan.diaz@agrocontrol.io')" class="font-bold text-emerald-700 hover:underline">Juan</button>
-              <span>·</span>
-              <button type="button" onclick="window.quickLogin('carlos.restrepo@sena.edu.co')" class="font-bold text-emerald-700 hover:underline">Carlos</button>
+            <span>Acceso rápido (guardado en este navegador):</span>
+            <div class="flex flex-wrap gap-x-2 gap-y-1">
+              <button type="button" onclick="window.quickLogin('cliente.paraiso@finca.com')" class="font-bold text-emerald-700 hover:underline">Cliente</button>
               <span>·</span>
               <button type="button" onclick="window.quickLogin('juan.perez@agrocontrol.io')" class="font-bold text-indigo-700 hover:underline">Técnico</button>
-              <span>·</span>
-              <button type="button" onclick="window.quickLogin('cliente.paraiso@finca.com')" class="font-bold text-amber-700 hover:underline">Cliente</button>
             </div>
-            <span class="w-full">Google requiere Firebase; no hace falta Gmail para registrarse con contraseña.</span>
           </div>
-          `}
         </form>
 
         <div class="pt-2 text-center text-xs text-slate-500 border-t border-slate-100">
@@ -3167,6 +2803,68 @@ function renderLoginScreen(mode = 'login') {
   if (window.lucide) window.lucide.createIcons();
 }
 
+window.togglePasswordVisibility = function(inputId, button) {
+  const input = document.getElementById(inputId);
+  if (!input || !button) return;
+  const reveal = input.type === 'password';
+  input.type = reveal ? 'text' : 'password';
+  button.setAttribute('aria-pressed', reveal ? 'true' : 'false');
+  button.setAttribute('aria-label', reveal ? 'Ocultar contraseña' : 'Mostrar contraseña');
+  button.innerHTML = `<i data-lucide="${reveal ? 'eye-off' : 'eye'}" class="w-4 h-4"></i>`;
+  if (window.lucide) window.lucide.createIcons();
+};
+
+window.updatePasswordValidationUI = function() {
+  const passwordInput = document.getElementById('register-password');
+  const confirmInput = document.getElementById('register-password-confirm');
+  const checklist = document.getElementById('password-checklist');
+  const matchStatus = document.getElementById('password-match-status');
+  if (!passwordInput || !checklist) return;
+
+  const password = passwordInput.value || '';
+  const policy = evaluatePasswordPolicy(password);
+  const rules = [
+    ['length', policy.hasMinLength],
+    ['letter', policy.hasLetter],
+    ['number', policy.hasNumber]
+  ];
+
+  rules.forEach(([ruleKey, passed]) => {
+    const item = checklist.querySelector(`[data-rule="${ruleKey}"]`);
+    if (!item) return;
+    item.className = `flex items-center gap-1.5 transition-colors duration-150 ${
+      passed ? 'text-emerald-700 font-medium' : 'text-slate-500'
+    }`;
+    const iconEl = item.querySelector('svg, i');
+    if (iconEl) {
+      const replacement = document.createElement('i');
+      replacement.setAttribute('data-lucide', passed ? 'check-circle-2' : 'circle');
+      replacement.className = 'w-3.5 h-3.5 shrink-0';
+      iconEl.replaceWith(replacement);
+    }
+  });
+
+  if (matchStatus && confirmInput) {
+    const confirmValue = confirmInput.value || '';
+    if (!confirmValue) {
+      matchStatus.classList.add('hidden');
+      matchStatus.innerHTML = '';
+    } else {
+      const matches = password === confirmValue;
+      matchStatus.classList.remove('hidden');
+      matchStatus.className = `mt-1.5 flex items-center gap-1.5 text-[11px] font-medium ${
+        matches ? 'text-emerald-700' : 'text-rose-700'
+      }`;
+      matchStatus.innerHTML = `
+        <i data-lucide="${matches ? 'check-circle-2' : 'alert-circle'}" class="w-3.5 h-3.5 shrink-0"></i>
+        <span>${matches ? 'Las contraseñas coinciden' : 'Las contraseñas no coinciden'}</span>
+      `;
+    }
+  }
+
+  if (window.lucide) window.lucide.createIcons();
+};
+
 window.showRegistrationForm = function() {
   renderLoginScreen('register');
 };
@@ -3186,20 +2884,32 @@ window.handleAccountFormSubmit = async function(event) {
   const isRegistration = event.currentTarget.querySelector('#register-email') !== null;
   const email = document.getElementById(isRegistration ? 'register-email' : 'login-email')?.value.trim();
   const password = document.getElementById(isRegistration ? 'register-password' : 'login-pass')?.value;
+  const confirmPassword = document.getElementById('register-password-confirm')?.value;
   const name = document.getElementById('register-name')?.value.trim();
   const submitButton = event.currentTarget.querySelector('button[type="submit"]');
   if (!email || !password || (isRegistration && !name)) return;
 
+  if (isRegistration) {
+    window.updatePasswordValidationUI();
+    const policy = evaluatePasswordPolicy(password);
+    if (!policy.isValid) {
+      window.showLoginMessage('La contraseña debe tener al menos 6 caracteres e incluir letras y números.');
+      document.getElementById('register-password')?.focus();
+      return;
+    }
+    if (password !== confirmPassword) {
+      window.showLoginMessage('Las contraseñas no coinciden. Verifica ambos campos.');
+      document.getElementById('register-password-confirm')?.focus();
+      return;
+    }
+  }
+
   submitButton.disabled = true;
   try {
-    const authenticatedUser = isFirebaseConfigured
-      ? isRegistration
-        ? await registerWithPassword(name, email, password)
-        : await loginWithPassword(email, password)
-      : isRegistration
-        ? await registerLocally(name, email, password)
-        : await loginLocally(email, password);
-    state.setAuthenticatedUser(authenticatedUser, isFirebaseConfigured ? 'firebase' : 'local');
+    const authenticatedUser = isRegistration
+      ? await registerLocally(name, email, password)
+      : await loginLocally(email, password);
+    state.setAuthenticatedUser(authenticatedUser, 'local');
     updateUIState();
   } catch (error) {
     window.showLoginMessage(getAuthErrorMessage(error));
@@ -3208,13 +2918,157 @@ window.handleAccountFormSubmit = async function(event) {
   }
 };
 
-window.handleGoogleSignIn = async function() {
+window.handleGoogleSignIn = function() {
+  const container = document.getElementById('modal-container');
+  if (!container) return;
+  const savedGoogleUsers = state.users.filter(u => u.authProvider === 'google-local');
+  const defaultAccount = {
+    nombre: 'Usuario Google',
+    correo: 'usuario.google@gmail.com'
+  };
+  const accounts = savedGoogleUsers.length ? savedGoogleUsers : [defaultAccount];
+
+  const bodyHTML = `
+    <div class="space-y-4">
+      <p class="text-xs text-slate-600 leading-relaxed">
+        Elige una cuenta de prueba o ingresa tu nombre y correo para continuar como <strong>cliente</strong>. Los datos quedan guardados en este navegador.
+      </p>
+      <div class="space-y-2">
+        ${accounts.map(acc => `
+          <button type="button" data-name="${escapeHtml(acc.nombre)}" data-email="${escapeHtml(acc.correo)}" onclick="window.completeGoogleMockSignIn(this.dataset.name, this.dataset.email)" class="w-full flex items-center justify-between gap-3 p-3 rounded-xl border border-slate-200 hover:border-emerald-500 hover:bg-emerald-50/40 transition-all text-left">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-9 h-9 rounded-full bg-emerald-100 text-emerald-800 font-bold text-xs flex items-center justify-center shrink-0">
+                ${escapeHtml((acc.nombre || 'UG').split(' ').map(part => part[0]).join('').substring(0, 2).toUpperCase())}
+              </div>
+              <div class="min-w-0">
+                <p class="text-xs font-bold text-slate-900 truncate">${escapeHtml(acc.nombre)}</p>
+                <p class="text-[11px] text-slate-500 truncate">${escapeHtml(acc.correo)}</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold uppercase">Cliente</span>
+              <span class="text-[11px] font-semibold text-emerald-700">Continuar</span>
+            </div>
+          </button>
+        `).join('')}
+      </div>
+      <form novalidate onsubmit="window.submitGoogleMockForm(event)" class="pt-3 border-t border-slate-100 space-y-3">
+        <p class="text-[11px] font-semibold text-slate-700">O usar otra cuenta Google</p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label for="google-mock-name" class="block text-[11px] font-semibold text-slate-600 mb-1">Nombre *</label>
+            <input id="google-mock-name" name="nombre" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs" placeholder="Tu nombre" />
+          </div>
+          <div>
+            <label for="google-mock-email" class="block text-[11px] font-semibold text-slate-600 mb-1">Correo *</label>
+            <input id="google-mock-email" name="correo" type="email" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs" placeholder="nombre@gmail.com" />
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-1">
+          <button type="button" onclick="window.closeModal()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs rounded-xl">Cancelar</button>
+          <button type="submit" class="px-4 py-2 bg-[#1B794B] hover:bg-[#166534] text-white font-semibold text-xs rounded-xl">Continuar</button>
+        </div>
+      </form>
+    </div>
+  `;
+  container.innerHTML = renderModalWrapper('Continuar con Google', 'user-check', bodyHTML);
+  if (window.lucide) window.lucide.createIcons();
+};
+
+window.completeGoogleMockSignIn = function(name, email) {
+  const cleanEmail = String(email || '').trim().toLowerCase();
+  const cleanName = String(name || '').trim() || cleanEmail.split('@')[0];
+  if (!cleanEmail) return;
+  state.setAuthenticatedUser({
+    uid: `google-local-${cleanEmail}`,
+    email: cleanEmail,
+    displayName: cleanName
+  }, 'google-local');
+  window.closeModal();
+  updateUIState();
+  window.showToast(`Bienvenido, ${cleanName}.`);
+};
+
+window.submitGoogleMockForm = function(event) {
+  event.preventDefault();
+  if (!validateForm(event)) return;
+  const form = event.currentTarget;
+  window.completeGoogleMockSignIn(form.elements.nombre.value, form.elements.correo.value);
+};
+
+window.openForgotPasswordModal = function() {
+  const container = document.getElementById('modal-container');
+  if (!container) return;
+  const bodyHTML = `
+    <form novalidate onsubmit="window.submitForgotPassword(event)" class="space-y-4">
+      <p class="text-xs text-slate-600">
+        Actualiza la contraseña de una cuenta registrada en este navegador. Debe tener al menos 6 caracteres e incluir letras y números.
+      </p>
+      <div>
+        <label for="reset-email" class="block text-xs font-semibold text-slate-700 mb-1">Correo registrado *</label>
+        <input id="reset-email" name="correo" type="email" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs" placeholder="nombre@correo.com" />
+      </div>
+      <div>
+        <label for="reset-password" class="block text-xs font-semibold text-slate-700 mb-1">Nueva contraseña *</label>
+        <div class="relative">
+          <input id="reset-password" name="password" type="password" minlength="6" required class="w-full pl-3 pr-11 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs" placeholder="Mínimo 6 caracteres (letras y números)" />
+          <button type="button" onclick="window.togglePasswordVisibility('reset-password', this)" aria-label="Mostrar contraseña" aria-pressed="false" class="absolute right-1 top-1/2 -translate-y-1/2 w-9 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-700">
+            <i data-lucide="eye" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+      <div>
+        <label for="reset-password-confirm" class="block text-xs font-semibold text-slate-700 mb-1">Confirmar nueva contraseña *</label>
+        <div class="relative">
+          <input id="reset-password-confirm" name="confirm" type="password" minlength="6" required class="w-full pl-3 pr-11 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs" placeholder="Repite la contraseña" />
+          <button type="button" onclick="window.togglePasswordVisibility('reset-password-confirm', this)" aria-label="Mostrar confirmación" aria-pressed="false" class="absolute right-1 top-1/2 -translate-y-1/2 w-9 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-700">
+            <i data-lucide="eye" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+        <button type="button" onclick="window.closeModal()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs rounded-xl">Cancelar</button>
+        <button type="submit" class="px-4 py-2 bg-[#1B794B] hover:bg-[#166534] text-white font-semibold text-xs rounded-xl">Actualizar contraseña</button>
+      </div>
+    </form>
+  `;
+  container.innerHTML = renderModalWrapper('Recuperar contraseña', 'key-round', bodyHTML);
+  if (window.lucide) window.lucide.createIcons();
+};
+
+window.submitForgotPassword = async function(event) {
+  event.preventDefault();
+  if (!validateForm(event)) return;
+  const form = event.currentTarget;
+  const email = form.elements.correo.value.trim();
+  const password = form.elements.password.value;
+  const confirm = form.elements.confirm.value;
+  let feedback = form.querySelector('[data-form-feedback]');
+  const showError = msg => {
+    if (!feedback) {
+      feedback = document.createElement('p');
+      feedback.dataset.formFeedback = '';
+      feedback.className = 'text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2';
+      feedback.setAttribute('role', 'alert');
+      form.prepend(feedback);
+    }
+    feedback.textContent = msg;
+  };
+
+  if (!evaluatePasswordPolicy(password).isValid) {
+    showError('La contraseña debe tener al menos 6 caracteres e incluir letras y números.');
+    return;
+  }
+  if (password !== confirm) {
+    showError('Las contraseñas no coinciden.');
+    return;
+  }
   try {
-    const firebaseUser = await loginWithGoogle();
-    state.setAuthenticatedUser(firebaseUser, 'firebase');
-    updateUIState();
+    await resetLocalPassword(email, password);
+    window.closeModal();
+    window.showLoginMessage('Contraseña actualizada. Ya puedes iniciar sesión.', false);
   } catch (error) {
-    window.showLoginMessage(getAuthErrorMessage(error));
+    showError(getAuthErrorMessage(error));
   }
 };
 
@@ -3452,7 +3306,10 @@ window.openNewFincaModal = function() {
     </form>
   `;
 
-  container.innerHTML = renderModalWrapper(isClient ? 'Agregar otra finca' : 'Registrar Nueva Finca', 'home', bodyHTML);
+  const modalTitle = isClient
+    ? (getVisibleFincas().length === 0 ? 'Agregar mi finca' : 'Agregar otra finca')
+    : 'Registrar Nueva Finca';
+  container.innerHTML = renderModalWrapper(modalTitle, 'home', bodyHTML);
   if (window.lucide) window.lucide.createIcons();
 };
 
@@ -3480,7 +3337,13 @@ window.saveNewFincaSubmit = function(event) {
     };
     state.fincas.push(newFinca);
     if (isClient) {
-      state.currentUser.fincaIds = [...getClientFincaIds(state.currentUser), newFinca.id];
+      const updatedFincaIds = [...getClientFincaIds(state.currentUser), newFinca.id];
+      state.currentUser.fincaIds = updatedFincaIds;
+      const storedUser = state.users.find(u => u.id === state.currentUser.id);
+      if (storedUser) {
+        storedUser.fincaIds = [...updatedFincaIds];
+      }
+      localStorage.setItem('agro_session', JSON.stringify(state.currentUser));
     }
     state.selectedFincaId = newFinca.id;
     state.selectedLoteId = state.getLotesForFinca(newFinca.id)[0]?.id || '';
@@ -4079,23 +3942,4 @@ window.resolverAlerta = function(alertaId) {
 // Init Application
 document.addEventListener('DOMContentLoaded', () => {
   updateUIState();
-  if (!isFirebaseConfigured) return;
-
-  try {
-    watchAuthState(firebaseUser => {
-      if (firebaseUser) {
-        state.setAuthenticatedUser(firebaseUser, 'firebase');
-        updateUIState();
-      } else if (state.firebaseUserUid) {
-        state.logout();
-        updateUIState();
-      }
-    }, error => {
-      console.error('Firebase authentication state error:', error);
-      window.showLoginMessage(getAuthErrorMessage(error));
-    });
-  } catch (error) {
-    console.error('Firebase authentication initialization error:', error);
-    window.showLoginMessage(getAuthErrorMessage(error));
-  }
 });
