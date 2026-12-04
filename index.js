@@ -11,8 +11,8 @@ import {
 // Initial Data Seeds
 const initialUsers = [
   { id: 'usr-tecnico-1', nombre: 'Juan Pérez Velásquez', documento: '71987654', correo: 'juan.perez@agrocontrol.io', telefono: '3109876543', rol: 'tecnico', estado: 'activo' },
-  { id: 'usr-cliente-1', nombre: 'Cliente El Paraíso', documento: '9000000001', correo: 'cliente.paraiso@finca.com', telefono: '3204567890', rol: 'cliente', fincaId: 'ter-2', estado: 'activo' },
-  { id: 'usr-cliente-2', nombre: 'Cliente San José', documento: '9000000002', correo: 'cliente.sanjose@finca.com', telefono: '3157788990', rol: 'cliente', fincaId: 'ter-4', estado: 'activo' }
+  { id: 'usr-cliente-1', nombre: 'Cliente El Paraíso', documento: '9000000001', correo: 'cliente.paraiso@finca.com', telefono: '3204567890', rol: 'cliente', fincaId: 'ter-2', fincaIds: ['ter-2', 'ter-1', 'ter-5', 'ter-3'], estado: 'activo' },
+  { id: 'usr-cliente-2', nombre: 'Cliente San José', documento: '9000000002', correo: 'cliente.sanjose@finca.com', telefono: '3157788990', rol: 'cliente', fincaId: 'ter-4', fincaIds: ['ter-4', 'ter-3'], estado: 'activo' }
 ];
 
 function getClientFincaIds(user) {
@@ -412,85 +412,169 @@ const initialCultivos = [
     id: 'cul-cafe',
     terrenoId: 'ter-1',
     fincaNombre: 'Finca Las Palmas',
-    loteId: 'lot-a',
-    loteNombre: 'Lote A',
-    nombre: 'Café',
+    loteId: 'lot-p1',
+    loteNombre: 'Lote P1 - Cafetal Alto',
+    nombre: 'Café Geisha',
     tipoCultivo: 'Perenne',
-    variedad: 'Castillo Tambo',
+    variedad: 'Geisha Altura',
     fechaSiembra: '2024-05-15',
     fechaCosechaEstimada: '2024-10-10',
-    areaSembrada: 12.0,
+    areaSembrada: 35.0,
     densidadPlantas: 54000,
     etapaCrecimiento: 'Producción',
     estado: 'Saludable',
-    humedad: 62,
+    humedad: 64,
     temperatura: '24°C / 20°C',
     radiacion: '610 W/m²',
     ph: 5.9,
     notas: 'Grano en maduración homogénea con alta carga.'
   },
   {
+    id: 'cul-aguacate',
+    terrenoId: 'ter-1',
+    fincaNombre: 'Finca Las Palmas',
+    loteId: 'lot-p4',
+    loteNombre: 'Lote P4 - Aguacate Hass',
+    nombre: 'Aguacate Hass',
+    tipoCultivo: 'Perenne',
+    variedad: 'Hass Exportación',
+    fechaSiembra: '2024-04-12',
+    fechaCosechaEstimada: '2024-11-18',
+    areaSembrada: 30.0,
+    densidadPlantas: 9600,
+    etapaCrecimiento: 'Desarrollo',
+    estado: 'Advertencia',
+    humedad: 47,
+    temperatura: '23°C / 17°C',
+    radiacion: '640 W/m²',
+    ph: 6.1,
+    notas: 'Monitoreo de humedad radicular preventivo en ladera.'
+  },
+  {
     id: 'cul-maiz',
     terrenoId: 'ter-3',
     fincaNombre: 'Finca La Esperanza',
-    loteId: 'lot-c',
-    loteNombre: 'Lote C',
+    loteId: 'lot-e3',
+    loteNombre: 'Lote E3 - Maíz Ladera',
     nombre: 'Maíz',
     tipoCultivo: 'Cereal',
     variedad: 'Pioneer Híbrido 30F35',
     fechaSiembra: '2024-07-20',
     fechaCosechaEstimada: '2024-12-25',
-    areaSembrada: 15.0,
+    areaSembrada: 45.0,
     densidadPlantas: 75000,
     etapaCrecimiento: 'Desarrollo',
     estado: 'Saludable',
-    humedad: 58,
+    humedad: 56,
     temperatura: '26°C / 22°C',
     radiacion: '680 W/m²',
     ph: 6.4,
     notas: 'Floración proyectada en dos semanas.'
   },
   {
+    id: 'cul-cafe-esperanza',
+    terrenoId: 'ter-3',
+    fincaNombre: 'Finca La Esperanza',
+    loteId: 'lot-e1',
+    loteNombre: 'Lote E1 - Cafetal Tradicional',
+    nombre: 'Café Castillo',
+    tipoCultivo: 'Perenne',
+    variedad: 'Castillo Tambo',
+    fechaSiembra: '2024-03-10',
+    fechaCosechaEstimada: '2024-11-12',
+    areaSembrada: 60.0,
+    densidadPlantas: 48000,
+    etapaCrecimiento: 'Producción',
+    estado: 'Advertencia',
+    humedad: 49,
+    temperatura: '22°C / 17°C',
+    radiacion: '590 W/m²',
+    ph: 5.8,
+    notas: 'Pendiente pronunciada con sombrío regulado de guamo.'
+  },
+  {
     id: 'cul-cacao',
-    terrenoId: 'ter-1',
-    fincaNombre: 'Finca Las Palmas',
-    loteId: 'lot-d',
-    loteNombre: 'Lote D',
-    nombre: 'Cacao',
+    terrenoId: 'ter-4',
+    fincaNombre: 'Finca San José',
+    loteId: 'lot-s1',
+    loteNombre: 'Lote S1 - Cacaotal Bajo',
+    nombre: 'Cacao Fino',
     tipoCultivo: 'Perenne',
     variedad: 'CCN-51 / TSH 565',
     fechaSiembra: '2024-07-10',
     fechaCosechaEstimada: '2024-12-20',
-    areaSembrada: 10.0,
+    areaSembrada: 22.0,
     densidadPlantas: 11000,
     etapaCrecimiento: 'Mantenimiento',
-    estado: 'Saludable',
-    humedad: 60,
-    temperatura: '27°C / 23°C',
-    radiacion: '590 W/m²',
+    estado: 'Crítico',
+    humedad: 29,
+    temperatura: '31°C / 24°C',
+    radiacion: '760 W/m²',
     ph: 6.0,
-    notas: 'Poda fitosanitaria completada exitosamente.'
+    notas: 'Déficit hídrico estacional bajo monitoreo prioritario.'
   },
   {
     id: 'cul-papa',
     terrenoId: 'ter-2',
     fincaNombre: 'Finca El Paraíso',
-    loteId: 'lot-e',
-    loteNombre: 'Lote E',
-    nombre: 'Papa',
-    tipoCultivo: 'Tubérculo',
-    variedad: 'Criolla Colombia',
+    loteId: 'lot-c',
+    loteNombre: 'Lote C',
+    nombre: 'Maíz Dulce',
+    tipoCultivo: 'Cereal',
+    variedad: 'Criollo Santander',
     fechaSiembra: '2024-09-01',
     fechaCosechaEstimada: '2024-11-30',
-    areaSembrada: 6.0,
+    areaSembrada: 15.0,
     densidadPlantas: 22000,
     etapaCrecimiento: 'Vegetativa',
-    estado: 'Crítico',
-    humedad: 28,
-    temperatura: '19°C / 14°C',
-    radiacion: '740 W/m²',
-    ph: 5.4,
-    notas: 'Alerta de déficit hídrico agudo en suelo arenoso.'
+    estado: 'Saludable',
+    humedad: 58,
+    temperatura: '25°C / 19°C',
+    radiacion: '660 W/m²',
+    ph: 6.3,
+    notas: 'Desarrollo foliar uniforme y humedad equilibrada.'
+  },
+  {
+    id: 'cul-mandarina',
+    terrenoId: 'ter-5',
+    fincaNombre: 'Finca Los Naranjos',
+    loteId: 'lot-n1',
+    loteNombre: 'Lote N1 - Cítricos Norte',
+    nombre: 'Mandarina Oneco',
+    tipoCultivo: 'Perenne',
+    variedad: 'Oneco Caldas',
+    fechaSiembra: '2024-04-05',
+    fechaCosechaEstimada: '2024-12-10',
+    areaSembrada: 25.0,
+    densidadPlantas: 12500,
+    etapaCrecimiento: 'Producción',
+    estado: 'Saludable',
+    humedad: 61,
+    temperatura: '24°C / 18°C',
+    radiacion: '650 W/m²',
+    ph: 6.1,
+    notas: 'Cítricos de ladera con alta retención de nutrientes.'
+  },
+  {
+    id: 'cul-limon',
+    terrenoId: 'ter-5',
+    fincaNombre: 'Finca Los Naranjos',
+    loteId: 'lot-n3',
+    loteNombre: 'Lote N3 - Limón Tahití',
+    nombre: 'Limón Tahití',
+    tipoCultivo: 'Perenne',
+    variedad: 'Tahití Exportación',
+    fechaSiembra: '2024-06-18',
+    fechaCosechaEstimada: '2024-12-18',
+    areaSembrada: 20.0,
+    densidadPlantas: 9200,
+    etapaCrecimiento: 'Desarrollo',
+    estado: 'Saludable',
+    humedad: 64,
+    temperatura: '25°C / 19°C',
+    radiacion: '670 W/m²',
+    ph: 6.2,
+    notas: 'Lote certificado para exportación con fertirriego activo.'
   }
 ];
 
@@ -499,21 +583,25 @@ const initialSensores = [
   { id: 'sens-2', codigo: 'SEN-T01', tipo: 'Temperatura Suelo', lote: 'Lote B (Tomate)', loteId: 'lot-b', terrenoId: 'ter-2', valor: '24°C', estado: 'Normal', bateria: 95, senal: 'Fuerte (-65 dBm)' },
   { id: 'sens-3', codigo: 'SEN-R01', tipo: 'Radiación Solar', lote: 'Lote B (Tomate)', loteId: 'lot-b', terrenoId: 'ter-2', valor: '720 W/m²', estado: 'Normal', bateria: 88, senal: 'Excelente (-58 dBm)' },
   { id: 'sens-4', codigo: 'SEN-P01', tipo: 'pH y Conductividad', lote: 'Lote B (Tomate)', loteId: 'lot-b', terrenoId: 'ter-2', valor: '6.2 pH', estado: 'Normal', bateria: 90, senal: 'Fuerte (-70 dBm)' },
-  { id: 'sens-5', codigo: 'SEN-S02', tipo: 'Humedad de Suelo', lote: 'Lote A (Café)', loteId: 'lot-a', terrenoId: 'ter-1', valor: '62%', estado: 'Saludable', bateria: 97, senal: 'Excelente (-52 dBm)' },
-  { id: 'sens-6', codigo: 'SEN-C01', tipo: 'Estación Meteorológica', lote: 'Central Palmas', terrenoId: 'ter-1', valor: '68% Hum / 8 km/h', estado: 'Saludable', bateria: 100, senal: 'Excelente (-48 dBm)' }
+  { id: 'sens-5', codigo: 'SEN-S02', tipo: 'Humedad de Suelo', lote: 'Lote P1 - Cafetal Alto', loteId: 'lot-p1', terrenoId: 'ter-1', valor: '64%', estado: 'Saludable', bateria: 97, senal: 'Excelente (-52 dBm)' },
+  { id: 'sens-6', codigo: 'SEN-C01', tipo: 'Estación Meteorológica', lote: 'Lote P4 - Aguacate Hass', loteId: 'lot-p4', terrenoId: 'ter-1', valor: '47% Hum / 8 km/h', estado: 'Saludable', bateria: 100, senal: 'Excelente (-48 dBm)' }
 ];
 
 const initialAlertas = [
   { id: 'alt-1', severidad: 'Advertencia', titulo: 'Baja humedad del suelo en Lote B', detalle: 'Humedad al 35% en cultivo de Tomate. Riego recomendado en las próximas 24 horas.', fecha: 'Hoy 08:30', lote: 'Lote B', loteId: 'lot-b', terrenoId: 'ter-2' },
   { id: 'alt-2', severidad: 'Advertencia', titulo: 'Monitoreo diario sugerido', detalle: 'Variación térmica nocturna superior a 6°C en Lote B.', fecha: 'Ayer 22:15', lote: 'Lote B', loteId: 'lot-b', terrenoId: 'ter-2' },
-  { id: 'alt-3', severidad: 'Info', titulo: 'Mantenimiento de Sensores', detalle: 'Calibración trimestral completada en Lote A y Estación Central.', fecha: 'Hace 2 días', lote: 'Central', loteId: 'lot-a', terrenoId: 'ter-1' }
+  { id: 'alt-3', severidad: 'Info', titulo: 'Mantenimiento completado en Las Palmas', detalle: 'Calibración trimestral completada en Cafetal Alto y estación principal.', fecha: 'Hace 2 días', lote: 'Lote P1 - Cafetal Alto', loteId: 'lot-p1', terrenoId: 'ter-1' },
+  { id: 'alt-4', severidad: 'Info', titulo: 'Fertirriego programado en Los Naranjos', detalle: 'Ciclo nocturno de microaspersión aplicado sin novedades en Mandarina Oneco.', fecha: 'Hoy 06:00', lote: 'Lote N1 - Cítricos Norte', loteId: 'lot-n1', terrenoId: 'ter-5' },
+  { id: 'alt-5', severidad: 'Advertencia', titulo: 'Revisión de pendiente en La Esperanza', detalle: 'Humedad del cafetal en 49%; se recomienda mantener sombrío activo.', fecha: 'Hoy 07:45', lote: 'Lote E1 - Cafetal Tradicional', loteId: 'lot-e1', terrenoId: 'ter-3' }
 ];
 
 const initialActividades = [
   { id: 'act-1', cultivoId: 'cul-tomate', loteId: 'lot-b', terrenoId: 'ter-2', tipoActividad: 'Riego aplicado', descripcion: 'Riego por goteo con electrobomba automatizada', fecha: 'Hoy 08:15', responsable: 'Juan Díaz', estado: 'realizada' },
   { id: 'act-2', cultivoId: 'cul-tomate', loteId: 'lot-b', terrenoId: 'ter-2', tipoActividad: 'Fertilización', descripcion: 'Fertilización foliar balanceada con micronutrientes', fecha: 'Ayer 14:30', responsable: 'María Ruiz', estado: 'realizada' },
-  { id: 'act-3', cultivoId: 'cul-tomate', loteId: 'lot-b', terrenoId: 'ter-2', tipoActividad: 'Inspección visual', descripcion: 'Monitoreo de vigor vegetativo y sensores', fecha: '3 días atrás', responsable: 'Juan Díaz', estado: 'realizada' },
-  { id: 'act-4', cultivoId: 'cul-cafe', loteId: 'lot-a', terrenoId: 'ter-1', tipoActividad: 'Muestreo de Plagas', descripcion: 'Control focalizado de broca y roya', fecha: '4 días atrás', responsable: 'Carlos Restrepo', estado: 'realizada' }
+  { id: 'act-3', cultivoId: 'cul-tomate', loteId: 'lot-b', terrenoId: 'ter-2', tipoActividad: 'Inspección visual', descripcion: 'Monitoreo de vigor vegetativo en tomate', fecha: '3 días atrás', responsable: 'Juan Díaz', estado: 'realizada' },
+  { id: 'act-4', cultivoId: 'cul-cafe', loteId: 'lot-p1', terrenoId: 'ter-1', tipoActividad: 'Muestreo de Plagas', descripcion: 'Control focalizado de broca y roya en cafetal alto', fecha: '4 días atrás', responsable: 'Carlos Restrepo', estado: 'realizada' },
+  { id: 'act-5', cultivoId: 'cul-mandarina', loteId: 'lot-n1', terrenoId: 'ter-5', tipoActividad: 'Poda de formación', descripcion: 'Aclareo de copa para mejorar entrada de luz en cítricos', fecha: 'Ayer 10:15', responsable: 'María Fernanda Ruiz', estado: 'realizada' },
+  { id: 'act-6', cultivoId: 'cul-cafe-esperanza', loteId: 'lot-e1', terrenoId: 'ter-3', tipoActividad: 'Control de sombrío', descripcion: 'Regulación de guamo y limpieza de drenajes en ladera', fecha: 'Hace 2 días', responsable: 'Elena Gómez', estado: 'realizada' }
 ];
 
 const initialQuejas = [
@@ -522,8 +610,10 @@ const initialQuejas = [
 ];
 
 const initialProduccion = [
-  { id: 'prod-1', cultivoId: 'cul-cafe', loteId: 'lot-a', terrenoId: 'ter-1', cantidad: 3400, unidadMedida: 'Kg', fechaCosecha: '2024-05-02', calidad: 'Alta (Primera / Exportación)', compradorDestino: 'Cooperativa de Caficultores', rendimientoHa: 283.3 },
-  { id: 'prod-2', cultivoId: 'cul-tomate', loteId: 'lot-b', terrenoId: 'ter-2', cantidad: 12000, unidadMedida: 'Kg', fechaCosecha: '2024-05-18', calidad: 'Alta (Primera / Exportación)', compradorDestino: 'Cadena de Supermercados Nacional', rendimientoHa: 1500.0 }
+  { id: 'prod-1', cultivoId: 'cul-cafe', loteId: 'lot-p1', terrenoId: 'ter-1', cantidad: 3400, unidadMedida: 'Kg', fechaCosecha: '2024-05-02', calidad: 'Alta (Primera / Exportación)', compradorDestino: 'Cooperativa de Caficultores', rendimientoHa: 283.3 },
+  { id: 'prod-2', cultivoId: 'cul-tomate', loteId: 'lot-b', terrenoId: 'ter-2', cantidad: 12000, unidadMedida: 'Kg', fechaCosecha: '2024-05-18', calidad: 'Alta (Primera / Exportación)', compradorDestino: 'Cadena de Supermercados Nacional', rendimientoHa: 1500.0 },
+  { id: 'prod-3', cultivoId: 'cul-mandarina', loteId: 'lot-n1', terrenoId: 'ter-5', cantidad: 8600, unidadMedida: 'Kg', fechaCosecha: '2024-06-11', calidad: 'Alta (Primera / Exportación)', compradorDestino: 'Central Mayorista de Caldas', rendimientoHa: 344.0 },
+  { id: 'prod-4', cultivoId: 'cul-cafe-esperanza', loteId: 'lot-e1', terrenoId: 'ter-3', cantidad: 5200, unidadMedida: 'Kg', fechaCosecha: '2024-06-22', calidad: 'Especial (Origen Certificado)', compradorDestino: 'Tostadora Regional Antioquia', rendimientoHa: 86.7 }
 ];
 
 // App State Manager
@@ -548,10 +638,12 @@ class StateManager {
     savedUsers = savedUsers
       .filter(u => u && (u.rol === 'cliente' || u.rol === 'tecnico' || u.authProvider))
       .map(u => {
-        if (u.rol !== 'tecnico') {
-          return { ...u, rol: 'cliente' };
+        const seedMatch = initialUsers.find(initU => initU.id === u.id);
+        const normalizedUser = u.rol !== 'tecnico' ? { ...u, rol: 'cliente' } : { ...u };
+        if (seedMatch && Array.isArray(seedMatch.fincaIds)) {
+          normalizedUser.fincaIds = [...new Set([...getClientFincaIds(normalizedUser), ...seedMatch.fincaIds])];
         }
-        return u;
+        return normalizedUser;
       });
     localStorage.setItem('agro_users', JSON.stringify(savedUsers));
     this.users = savedUsers;
@@ -570,7 +662,9 @@ class StateManager {
     } else {
       this.currentUser = null;
     }
-    if (!this.currentUser) {
+    if (this.currentUser) {
+      localStorage.setItem('agro_session', JSON.stringify(this.currentUser));
+    } else {
       localStorage.removeItem('agro_session');
     }
 
@@ -584,33 +678,47 @@ class StateManager {
     if (!Array.isArray(savedFincas) || savedFincas.length === 0) {
       this.fincas = [...initialFincas];
     } else {
-      // Auto-migrate any old paths stored in browser localStorage
-      this.fincas = savedFincas.map(f => {
-        if (!f.imagen || f.imagen.includes('/src/assets/images/')) {
-          if (f.id === 'ter-1' || f.id === 'ter-4') f.imagen = '/images/finca_palmas.jpg';
-          else if (f.id === 'ter-2' || f.id === 'ter-5') f.imagen = '/images/finca_paraiso.jpg';
-          else f.imagen = '/images/finca_aerial_map.jpg';
+      // Auto-migrate any old paths stored in browser localStorage and include any missing seeded fincas
+      const fincasMap = new Map();
+      initialFincas.forEach(f => fincasMap.set(f.id, { ...f }));
+      savedFincas.forEach(f => {
+        const mapped = { ...f };
+        if (!mapped.imagen || mapped.imagen.includes('/src/assets/images/')) {
+          if (mapped.id === 'ter-1' || mapped.id === 'ter-4') mapped.imagen = '/images/finca_palmas.jpg';
+          else if (mapped.id === 'ter-2' || mapped.id === 'ter-5') mapped.imagen = '/images/finca_paraiso.jpg';
+          else mapped.imagen = '/images/finca_aerial_map.jpg';
         }
-        return f;
+        fincasMap.set(mapped.id, { ...(fincasMap.get(mapped.id) || {}), ...mapped });
       });
+      this.fincas = Array.from(fincasMap.values());
     }
     this.terrenos = this.fincas; // Backwards compatible alias
 
-    // Merge saved lotes with initialLotes to ensure lotes for all fincas (ter-1 through ter-5) are populated
-    const savedLotes = JSON.parse(localStorage.getItem('agro_lotes')) || [];
-    const lotesMap = new Map();
-    initialLotes.forEach(l => lotesMap.set(l.id, l));
-    savedLotes.forEach(l => {
-      const existing = lotesMap.get(l.id) || {};
-      lotesMap.set(l.id, { ...existing, ...l });
-    });
-    this.lotes = Array.from(lotesMap.values());
+    const mergeSeedRecords = (storageKey, seedList) => {
+      let saved = [];
+      try {
+        saved = JSON.parse(localStorage.getItem(storageKey)) || [];
+      } catch (e) {
+        saved = [];
+      }
+      if (!Array.isArray(saved) || saved.length === 0) return seedList.map(item => ({ ...item }));
+      const recordMap = new Map();
+      seedList.forEach(item => recordMap.set(item.id, { ...item }));
+      saved.forEach(item => {
+        if (!item || !item.id) return;
+        const seedItem = recordMap.get(item.id);
+        recordMap.set(item.id, seedItem ? { ...item, loteId: seedItem.loteId || item.loteId, loteNombre: seedItem.loteNombre || item.loteNombre, terrenoId: seedItem.terrenoId || item.terrenoId, fincaNombre: seedItem.fincaNombre || item.fincaNombre } : item);
+      });
+      return Array.from(recordMap.values());
+    };
 
-    this.cultivos = JSON.parse(localStorage.getItem('agro_cultivos')) || initialCultivos;
-    this.sensores = JSON.parse(localStorage.getItem('agro_sensores')) || initialSensores;
-    this.alertas = JSON.parse(localStorage.getItem('agro_alertas')) || initialAlertas;
-    this.actividades = JSON.parse(localStorage.getItem('agro_actividades')) || initialActividades;
-    this.produccion = JSON.parse(localStorage.getItem('agro_produccion')) || initialProduccion;
+    // Merge saved lotes and module records with seeded items so all fincas have complete data
+    this.lotes = mergeSeedRecords('agro_lotes', initialLotes);
+    this.cultivos = mergeSeedRecords('agro_cultivos', initialCultivos);
+    this.sensores = mergeSeedRecords('agro_sensores', initialSensores);
+    this.alertas = mergeSeedRecords('agro_alertas', initialAlertas);
+    this.actividades = mergeSeedRecords('agro_actividades', initialActividades);
+    this.produccion = mergeSeedRecords('agro_produccion', initialProduccion);
     this.quejas = JSON.parse(localStorage.getItem('agro_quejas')) || initialQuejas;
     this.bitacoraAudit = JSON.parse(localStorage.getItem('agro_audit')) || [];
 
@@ -618,7 +726,7 @@ class StateManager {
     const clientFincaIds = getClientFincaIds(this.currentUser);
     this.selectedFincaId = this.currentRole === 'cliente'
       ? (clientFincaIds.includes(savedSelectedFincaId) ? savedSelectedFincaId : clientFincaIds[0])
-      : savedSelectedFincaId || 'ter-1';
+      : (savedSelectedFincaId === 'all' || this.fincas.some(f => f.id === savedSelectedFincaId) ? savedSelectedFincaId : 'all');
     const fincaLotes = this.getLotesForFinca(this.selectedFincaId);
     this.selectedLoteId = (fincaLotes[0] && fincaLotes[0].id) || 'lot-p1';
     this.selectedCultivoId = 'cul-tomate';
@@ -628,6 +736,11 @@ class StateManager {
     this.lotesViewMode = 'mapa'; // 'mapa' | 'lista'
     this.loteEstadoFilter = '';
     this.loteCultivoFilter = '';
+    this.cultivoNameFilter = '';
+    this.cultivoLoteFilter = '';
+    this.cultivoTipoFilter = '';
+    this.cultivoEtapaFilter = '';
+    this.tecnicoLoteFilter = '';
   }
 
   get currentRole() {
@@ -640,11 +753,13 @@ class StateManager {
       return this.fincas.find(f => f.id === this.selectedFincaId && fincaIds.includes(f.id))
         || this.fincas.find(f => fincaIds.includes(f.id));
     }
+    if (this.selectedFincaId === 'all') return null;
     return this.fincas.find(f => f.id === this.selectedFincaId) || this.fincas[0];
   }
 
   getLotesForFinca(fincaId) {
     const targetId = fincaId || this.selectedFincaId;
+    if (targetId === 'all') return this.lotes;
     const filtered = this.lotes.filter(l => l.terrenoId === targetId);
     return filtered.length > 0 ? filtered : initialLotes.filter(l => l.terrenoId === targetId);
   }
@@ -696,11 +811,19 @@ class StateManager {
     this.activeView = 'dashboard';
     this.loteEstadoFilter = '';
     this.loteCultivoFilter = '';
+    this.cultivoNameFilter = '';
+    this.cultivoLoteFilter = '';
+    this.cultivoTipoFilter = '';
+    this.cultivoEtapaFilter = '';
+    this.tecnicoLoteFilter = '';
     if (foundUser.rol === 'cliente') {
       const fincaIds = getClientFincaIds(foundUser);
       if (!fincaIds.includes(this.selectedFincaId)) this.selectedFincaId = fincaIds[0];
       const fincaLotes = this.getLotesForFinca(this.selectedFincaId);
       this.selectedLoteId = fincaLotes[0]?.id || '';
+    } else {
+      this.selectedFincaId = 'all';
+      this.selectedLoteId = this.lotes[0]?.id || '';
     }
     localStorage.setItem('agro_session', JSON.stringify(foundUser));
     this.save();
@@ -769,13 +892,37 @@ function getRecordFincaId(record) {
 }
 
 function getVisibleRecords(records) {
-  if (state.currentRole !== 'cliente') return records;
+  if (state.currentRole === 'tecnico') {
+    if (!state.selectedFincaId || state.selectedFincaId === 'all') return records;
+    return getRecordsForFinca(records, state.selectedFincaId);
+  }
   return getRecordsForFinca(records, canClientAccessFinca(state.selectedFincaId) ? state.selectedFincaId : '');
 }
 
 function getRecordsForFinca(records, fincaId) {
   if (!fincaId) return [];
   return records.filter(record => getRecordFincaId(record) === fincaId);
+}
+
+function doesRecordMatchLote(record, targetLoteId) {
+  if (!targetLoteId) return true;
+  const lot = state.lotes.find(item => item.id === targetLoteId);
+  const refValues = [record.loteId, record.lote, record.loteNombre].filter(Boolean).map(v => String(v).toLowerCase());
+  const targetLower = String(targetLoteId).toLowerCase();
+  if (refValues.includes(targetLower)) return true;
+  if (!lot) return false;
+  const lotNameLower = lot.identificador.toLowerCase();
+  return refValues.some(val => val === lotNameLower || val.startsWith(`${lotNameLower} (`));
+}
+
+function getLotDisplayLabel(loteRef) {
+  if (!loteRef) return '—';
+  const lot = state.lotes.find(item => item.id === loteRef || item.identificador === loteRef);
+  return lot ? lot.identificador : loteRef;
+}
+
+function getFilterableLotesForTechnician() {
+  return state.getLotesForFinca(state.selectedFincaId === 'all' ? 'all' : state.selectedFincaId);
 }
 
 function getFarmCropNames(fincaId) {
@@ -840,16 +987,23 @@ function validateForm(event) {
 
 // Global Window Helpers & Interactions
 window.handleFincaChange = function(fincaId) {
+  if (state.currentRole === 'cliente' && fincaId === 'all') return;
   if (!canClientAccessFinca(fincaId)) return;
   state.selectedFincaId = fincaId;
   state.loteEstadoFilter = '';
   state.loteCultivoFilter = '';
+  state.cultivoNameFilter = '';
+  state.cultivoLoteFilter = '';
+  state.cultivoTipoFilter = '';
+  state.cultivoEtapaFilter = '';
+  state.tecnicoLoteFilter = '';
   const fincaLotes = state.getLotesForFinca(fincaId);
   if (fincaLotes.length > 0) {
     state.selectedLoteId = fincaLotes[0].id;
   }
   state.save();
   renderHeader();
+  initNavigation();
   renderCurrentView();
 };
 
@@ -903,7 +1057,7 @@ function renderGlobalSearchResults() {
       .map(item => ({ type: 'lote', id: item.id, label: item.identificador, detail: item.cultivoNombre, icon: 'map' })) : []),
     ...getVisibleRecords(state.cultivos)
       .map(item => ({ type: 'cultivo', id: item.id, label: item.nombre, detail: item.tipoCultivo, icon: 'sprout' })),
-    ...(!isClient ? state.sensores.map(item => ({ type: 'sensor', id: item.id, label: item.codigo, detail: `${item.tipo} · ${item.lote}`, icon: 'cpu' })) : [])
+    ...(!isClient ? getVisibleRecords(state.sensores).map(item => ({ type: 'sensor', id: item.id, label: item.codigo, detail: `${item.tipo} · ${item.lote}`, icon: 'cpu' })) : [])
   ];
   const matches = searchableItems.filter(item =>
     `${item.label} ${item.detail}`.toLowerCase().includes(query)
@@ -976,6 +1130,25 @@ window.setLotesViewMode = function(mode) {
 window.setLoteFilters = function(status, crop) {
   state.loteEstadoFilter = status;
   state.loteCultivoFilter = crop;
+  renderCurrentView();
+};
+
+window.setCultivoFilter = function(key, value) {
+  if (key === 'nombre') state.cultivoNameFilter = value;
+  else if (key === 'lote') state.cultivoLoteFilter = value;
+  else if (key === 'tipo') state.cultivoTipoFilter = value;
+  else if (key === 'etapa') state.cultivoEtapaFilter = value;
+  else if (key === 'reset') {
+    state.cultivoNameFilter = '';
+    state.cultivoLoteFilter = '';
+    state.cultivoTipoFilter = '';
+    state.cultivoEtapaFilter = '';
+  }
+  renderCurrentView();
+};
+
+window.setTecnicoLoteFilter = function(loteId) {
+  state.tecnicoLoteFilter = loteId || '';
   renderCurrentView();
 };
 
@@ -1108,6 +1281,15 @@ window.closeModal = function() {
 function renderHeader() {
   const container = document.getElementById('header-user-controls');
   const fincaSelect = document.getElementById('topbar-finca-select');
+  const searchInput = document.getElementById('topbar-search-input');
+
+  if (searchInput) {
+    const isClient = state.currentRole === 'cliente';
+    searchInput.placeholder = isClient
+      ? 'Buscar fincas, lotes, cultivos...'
+      : 'Buscar cultivos, sensores...';
+    searchInput.setAttribute('aria-label', searchInput.placeholder);
+  }
 
   if (fincaSelect) {
     const availableFincas = state.currentRole === 'cliente'
@@ -1119,12 +1301,15 @@ function renderHeader() {
       fincaSelect.disabled = true;
     } else {
       fincaSelect.disabled = false;
-      fincaSelect.innerHTML = availableFincas.map(f => `
+      const allOption = state.currentRole === 'tecnico'
+        ? `<option value="all" ${state.selectedFincaId === 'all' ? 'selected' : ''}>Todas las fincas</option>`
+        : '';
+      fincaSelect.innerHTML = allOption + availableFincas.map(f => `
         <option value="${f.id}" ${f.id === state.selectedFincaId ? 'selected' : ''}>
           ${escapeHtml(f.nombre)}
         </option>
       `).join('');
-      fincaSelect.value = state.selectedFincaId;
+      fincaSelect.value = state.selectedFincaId || (state.currentRole === 'tecnico' ? 'all' : availableFincas[0].id);
     }
   }
 
@@ -1189,7 +1374,7 @@ function initNavigation() {
         { id: 'sensores', label: 'Sensores', icon: 'cpu' },
         { id: 'actividades', label: 'Actividades', icon: 'calendar-check' },
         { id: 'produccion', label: 'Producción', icon: 'package' },
-        { id: 'quejas', label: 'Quejas de clientes', icon: 'message-square', badge: state.quejas.filter(q => q.estado !== 'Resuelta').length }
+        { id: 'quejas', label: 'Quejas de clientes', icon: 'message-square', badge: getVisibleRecords(state.quejas).filter(q => q.estado !== 'Resuelta').length }
       ])
   ];
 
@@ -1318,6 +1503,8 @@ function renderClientDashboardView() {
   }
   const lots = state.getLotesForFinca(finca.id);
   const cultivoCount = getRecordsForFinca(state.cultivos, finca.id).length;
+  const actividadesCount = getRecordsForFinca(state.actividades, finca.id).length;
+  const produccionCount = getRecordsForFinca(state.produccion, finca.id).length;
   const myComplaints = state.quejas.filter(complaint => complaint.clienteId === state.currentUser.id);
   return `
     <div class="space-y-5">
@@ -1330,15 +1517,16 @@ function renderClientDashboardView() {
       </header>
       <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         ${[
-          ['Área de la finca', `${finca.areaTotal} Ha`, 'land-plot'],
-          ['Lotes', lots.length, 'map'],
-          ['Cultivos activos', cultivoCount, 'sprout'],
-          ['Solicitudes abiertas', myComplaints.filter(item => item.estado !== 'Resuelta').length, 'messages-square']
-        ].map(([label, value, icon]) => `
+          ['Área de la finca', `${finca.areaTotal} Ha`, 'land-plot', `${lots.length} lotes registrados`],
+          ['Cultivos activos', cultivoCount, 'sprout', `${escapeHtml(getFarmMainProduct(finca) || 'Sin producto principal')}`],
+          ['Actividades / Cosechas', actividadesCount + produccionCount, 'calendar-check', `${actividadesCount} ${actividadesCount === 1 ? 'actividad' : 'actividades'} · ${produccionCount} ${produccionCount === 1 ? 'cosecha' : 'cosechas'}`],
+          ['Solicitudes abiertas', myComplaints.filter(item => item.estado !== 'Resuelta').length, 'messages-square', `${myComplaints.length} ${myComplaints.length === 1 ? 'solicitud total' : 'solicitudes totales'}`]
+        ].map(([label, value, icon, detail]) => `
           <article class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
             <i data-lucide="${icon}" class="w-4 h-4 text-emerald-700"></i>
             <p class="mt-3 text-xl font-bold text-slate-900">${value}</p>
-            <p class="text-[11px] text-slate-500">${label}</p>
+            <p class="text-[11px] font-medium text-slate-600">${label}</p>
+            <p class="text-[10px] text-slate-400 mt-0.5 truncate">${detail}</p>
           </article>
         `).join('')}
       </div>
@@ -1387,23 +1575,29 @@ function renderClientDashboardView() {
 }
 
 function renderTechnicianDashboardView() {
-  const openCount = state.quejas.filter(complaint => complaint.estado !== 'Resuelta').length;
+  const sensores = getVisibleRecords(state.sensores);
+  const cultivos = getVisibleRecords(state.cultivos);
+  const actividades = getVisibleRecords(state.actividades);
+  const produccion = getVisibleRecords(state.produccion);
+  const quejas = getVisibleRecords(state.quejas);
+  const openCount = quejas.filter(complaint => complaint.estado !== 'Resuelta').length;
+  const scopeLabel = state.activeFinca ? escapeHtml(state.activeFinca.nombre) : 'Todas las fincas';
   return `
     <div class="space-y-5">
       <header>
         <p class="text-xs font-semibold uppercase tracking-wider text-indigo-700">Atención y monitoreo técnico</p>
         <h1 class="text-2xl font-bold text-slate-900">Panel técnico</h1>
-        <p class="text-xs text-slate-500 mt-1">Resumen general de sensores, cultivos, actividades de producción y quejas de clientes.</p>
+        <p class="text-xs text-slate-500 mt-1">Resumen de sensores, cultivos, actividades de producción y quejas · <strong class="text-slate-700">${scopeLabel}</strong>.</p>
       </header>
       <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <article class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm"><p class="text-xs text-slate-500">Quejas abiertas</p><p class="text-3xl font-bold tabular-nums text-amber-600 mt-2">${openCount}</p></article>
-        <article class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm"><p class="text-xs text-slate-500">Sensores activos</p><p class="text-3xl font-bold tabular-nums text-indigo-700 mt-2">${state.sensores.length}</p></article>
-        <article class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm"><p class="text-xs text-slate-500">Cultivos monitoreados</p><p class="text-3xl font-bold tabular-nums text-emerald-700 mt-2">${state.cultivos.length}</p></article>
-        <article class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm"><p class="text-xs text-slate-500">Actividades / Cosechas</p><p class="text-3xl font-bold tabular-nums text-slate-900 mt-2">${state.actividades.length + state.produccion.length}</p></article>
+        <article class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm"><p class="text-xs text-slate-500">Quejas abiertas</p><p class="text-3xl font-bold tabular-nums text-amber-600 mt-2">${openCount}</p><p class="text-[11px] text-slate-400 mt-1">${scopeLabel}</p></article>
+        <article class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm"><p class="text-xs text-slate-500">Sensores activos</p><p class="text-3xl font-bold tabular-nums text-indigo-700 mt-2">${sensores.length}</p><p class="text-[11px] text-slate-400 mt-1">${scopeLabel}</p></article>
+        <article class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm"><p class="text-xs text-slate-500">Cultivos monitoreados</p><p class="text-3xl font-bold tabular-nums text-emerald-700 mt-2">${cultivos.length}</p><p class="text-[11px] text-slate-400 mt-1">${scopeLabel}</p></article>
+        <article class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm"><p class="text-xs text-slate-500">Actividades / Cosechas</p><p class="text-3xl font-bold tabular-nums text-slate-900 mt-2">${actividades.length + produccion.length}</p><p class="text-[11px] text-slate-500 mt-1">${actividades.length} ${actividades.length === 1 ? 'actividad' : 'actividades'} · ${produccion.length} ${produccion.length === 1 ? 'cosecha' : 'cosechas'}</p></article>
       </div>
       <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
         <h2 class="font-bold text-slate-900 text-sm mb-3">Últimas quejas</h2>
-        ${state.quejas.length ? state.quejas.slice(0, 3).map(complaint => `
+        ${quejas.length ? quejas.slice(0, 3).map(complaint => `
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 py-3 border-t border-slate-100">
             <div>
               <p class="text-xs font-semibold text-slate-900">${complaint.asunto}</p>
@@ -1421,7 +1615,7 @@ function renderQuejasView() {
   const isClient = state.currentRole === 'cliente';
   const complaints = isClient
     ? state.quejas.filter(complaint => complaint.clienteId === state.currentUser.id)
-    : state.quejas;
+    : getVisibleRecords(state.quejas);
   return `
     <div class="space-y-5">
       <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
@@ -1582,9 +1776,9 @@ function renderFincasView() {
                   </div>
 
                   <div class="flex items-center justify-between pt-2 border-t border-slate-100">
-                    ${state.currentRole === 'cliente' ? `<span class="text-xs font-semibold text-emerald-700">Finca asignada</span>` : `<button onclick="window.handleFincaChange('${f.id}')" class="text-xs font-semibold text-emerald-700 hover:text-emerald-800 transition-colors">
+                    <button onclick="window.handleFincaChange('${f.id}')" class="text-xs font-semibold text-emerald-700 hover:text-emerald-800 transition-colors">
                       ${isSelected ? 'Seleccionada' : 'Seleccionar finca'}
-                    </button>`}
+                    </button>
                     <button onclick="window.openFincaDetailModal('${f.id}')" class="p-2 text-slate-500 hover:text-emerald-700 hover:bg-emerald-50 rounded-lg transition-colors cursor-pointer" title="Ver información técnica y lotes de ${escapeHtml(f.nombre)}" aria-label="Ver detalles de ${escapeHtml(f.nombre)}">
                       <i data-lucide="eye" class="w-4 h-4"></i>
                     </button>
@@ -1626,9 +1820,9 @@ function renderFincasView() {
                     <button onclick="window.openFincaDetailModal('${f.id}')" class="p-2 text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-lg transition-colors" title="Ver detalles" aria-label="Ver detalles de ${escapeHtml(f.nombre)}">
                       <i data-lucide="eye" class="w-4 h-4"></i>
                     </button>
-                    ${state.currentRole === 'cliente' ? '' : `<button onclick="window.handleFincaChange('${f.id}')" class="p-2 ${f.id === state.selectedFincaId ? 'text-emerald-700 bg-emerald-50' : 'text-slate-600 bg-slate-100 hover:bg-slate-200'} rounded-lg transition-colors" title="${f.id === state.selectedFincaId ? 'Finca activa' : 'Seleccionar finca'}" aria-label="${f.id === state.selectedFincaId ? 'Finca activa' : `Seleccionar ${f.nombre}`}">
+                    <button onclick="window.handleFincaChange('${f.id}')" class="p-2 ${f.id === state.selectedFincaId ? 'text-emerald-700 bg-emerald-50' : 'text-slate-600 bg-slate-100 hover:bg-slate-200'} rounded-lg transition-colors" title="${f.id === state.selectedFincaId ? 'Finca activa' : 'Seleccionar finca'}" aria-label="${f.id === state.selectedFincaId ? 'Finca activa' : `Seleccionar ${f.nombre}`}">
                       <i data-lucide="${f.id === state.selectedFincaId ? 'check' : 'check-circle'}" class="w-4 h-4"></i>
-                    </button>`}
+                    </button>
                   </td>
                 </tr>
               `).join('')}
@@ -2037,8 +2231,23 @@ function renderTerrenosView() {
 // SCREEN 4: CULTIVOS (Mockup Page 5)
 // ----------------------------------------------------
 function renderCultivosView() {
-  const cultivos = getVisibleRecords(state.cultivos);
+  const baseCultivos = getVisibleRecords(state.cultivos);
   const isClient = state.currentRole === 'cliente';
+  const availableLotes = getFilterableLotesForTechnician();
+  const cropNames = [...new Set(baseCultivos.map(c => c.nombre).filter(Boolean))];
+  const cropTypes = [...new Set(baseCultivos.map(c => c.tipoCultivo).filter(Boolean))];
+  const cropStages = [...new Set(baseCultivos.map(c => c.etapaCrecimiento).filter(Boolean))];
+
+  const cultivos = isClient
+    ? baseCultivos
+    : baseCultivos.filter(c =>
+      (!state.cultivoNameFilter || c.nombre === state.cultivoNameFilter) &&
+      (!state.cultivoLoteFilter || doesRecordMatchLote(c, state.cultivoLoteFilter)) &&
+      (!state.cultivoTipoFilter || c.tipoCultivo === state.cultivoTipoFilter) &&
+      (!state.cultivoEtapaFilter || c.etapaCrecimiento === state.cultivoEtapaFilter)
+    );
+  const hasActiveFilter = Boolean(state.cultivoNameFilter || state.cultivoLoteFilter || state.cultivoTipoFilter || state.cultivoEtapaFilter);
+
   return `
     <div class="space-y-5">
       <!-- Header -->
@@ -2060,36 +2269,30 @@ function renderCultivosView() {
       <!-- Filters Toolbar (Page 5) -->
       <div class="bg-white p-3 rounded-2xl border border-slate-200/80 shadow-2xs flex flex-wrap items-center justify-between gap-3 text-xs">
         <div class="flex flex-wrap items-center gap-2">
-          <select class="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-700 font-medium focus:outline-none">
-            <option>Buscar cultivo (Todos)</option>
-            <option>Tomate</option>
-            <option>Café</option>
-            <option>Maíz</option>
-            <option>Cacao</option>
-            <option>Papa</option>
+          <select onchange="window.setCultivoFilter('nombre', this.value)" aria-label="Filtrar por cultivo" class="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-700 font-medium focus:outline-none">
+            <option value="">Cultivo (Todos)</option>
+            ${cropNames.map(name => `<option value="${escapeHtml(name)}" ${state.cultivoNameFilter === name ? 'selected' : ''}>${escapeHtml(name)}</option>`).join('')}
           </select>
 
-          <select class="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-700 font-medium focus:outline-none">
-            <option>Buscar lote (Todos)</option>
-            <option>Lote A</option>
-            <option>Lote B</option>
-            <option>Lote C</option>
-            <option>Lote D</option>
+          <select onchange="window.setCultivoFilter('lote', this.value)" aria-label="Filtrar por lote" class="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-700 font-medium focus:outline-none">
+            <option value="">Lote (Todos)</option>
+            ${availableLotes.map(l => {
+              const fincaTag = state.selectedFincaId === 'all' ? ` (${getFincaNombreForLote(l)})` : '';
+              return `<option value="${l.id}" ${state.cultivoLoteFilter === l.id ? 'selected' : ''}>${escapeHtml(l.identificador + fincaTag)}</option>`;
+            }).join('')}
           </select>
 
-          <select class="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-700 font-medium focus:outline-none hidden md:inline-block">
-            <option>Tipos de cultivo</option>
-            <option>Perenne</option>
-            <option>Hortaliza</option>
-            <option>Cereal</option>
-            <option>Tubérculo</option>
+          <select onchange="window.setCultivoFilter('tipo', this.value)" aria-label="Filtrar por tipo de cultivo" class="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-700 font-medium focus:outline-none hidden md:inline-block">
+            <option value="">Tipos de cultivo (Todos)</option>
+            ${cropTypes.map(tipo => `<option value="${escapeHtml(tipo)}" ${state.cultivoTipoFilter === tipo ? 'selected' : ''}>${escapeHtml(tipo)}</option>`).join('')}
           </select>
 
-          <select class="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-700 font-medium focus:outline-none hidden md:inline-block">
-            <option>En producción</option>
-            <option>Desarrollo</option>
-            <option>Vegetativa</option>
+          <select onchange="window.setCultivoFilter('etapa', this.value)" aria-label="Filtrar por etapa" class="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-700 font-medium focus:outline-none hidden md:inline-block">
+            <option value="">Etapa (Todas)</option>
+            ${cropStages.map(etapa => `<option value="${escapeHtml(etapa)}" ${state.cultivoEtapaFilter === etapa ? 'selected' : ''}>${escapeHtml(etapa)}</option>`).join('')}
           </select>
+
+          ${hasActiveFilter ? `<button type="button" onclick="window.setCultivoFilter('reset', '')" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-xl transition-colors">Limpiar</button>` : ''}
         </div>
       </div>
       `}
@@ -2372,13 +2575,24 @@ function renderFichaCultivoView() {
 // OTHER MODULE VIEWS: SENSORES, CLIMA, ALERTAS, ETC.
 // ----------------------------------------------------
 function renderSensoresView() {
-  const sensores = getVisibleRecords(state.sensores);
+  const baseSensores = getVisibleRecords(state.sensores);
+  const availableLotes = getFilterableLotesForTechnician();
+  const sensores = baseSensores.filter(s => doesRecordMatchLote(s, state.tecnicoLoteFilter));
   return `
     <div class="space-y-5">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 class="text-2xl font-bold tracking-tight text-slate-900">Red de Sensores IoT</h1>
           <p class="text-xs text-slate-500 mt-0.5">Telemetría en tiempo real y estado de baterías por lote.</p>
+        </div>
+        <div class="flex items-center gap-2 text-xs">
+          <select onchange="window.setTecnicoLoteFilter(this.value)" aria-label="Filtrar sensores por lote" class="px-3 py-2 bg-white border border-slate-200 rounded-xl text-slate-700 font-medium focus:outline-none">
+            <option value="">Todos los lotes</option>
+            ${availableLotes.map(l => {
+              const fincaTag = state.selectedFincaId === 'all' ? ` (${getFincaNombreForLote(l)})` : '';
+              return `<option value="${l.id}" ${state.tecnicoLoteFilter === l.id ? 'selected' : ''}>${escapeHtml(l.identificador + fincaTag)}</option>`;
+            }).join('')}
+          </select>
         </div>
       </div>
 
@@ -2404,7 +2618,7 @@ function renderSensoresView() {
               <span>${s.senal}</span>
             </div>
           </div>
-        `).join('') : '<p class="col-span-full rounded-xl border border-slate-200 bg-white p-5 text-xs text-slate-500">No hay sensores registrados para esta finca.</p>'}
+        `).join('') : '<p class="col-span-full rounded-xl border border-slate-200 bg-white p-5 text-xs text-slate-500">No hay sensores registrados para el filtro seleccionado.</p>'}
       </div>
     </div>
   `;
@@ -2481,8 +2695,12 @@ function renderAlertasView() {
 }
 
 function renderActividadesView() {
-  const actividades = getVisibleRecords(state.actividades);
+  const baseActividades = getVisibleRecords(state.actividades);
   const isClient = state.currentRole === 'cliente';
+  const availableLotes = isClient ? [] : getFilterableLotesForTechnician();
+  const actividades = isClient
+    ? baseActividades
+    : baseActividades.filter(a => doesRecordMatchLote(a, state.tecnicoLoteFilter));
   return `
     <div class="space-y-5">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -2490,10 +2708,19 @@ function renderActividadesView() {
           <h1 class="text-2xl font-bold tracking-tight text-slate-900">Bitácora de Actividades Agrícolas</h1>
           <p class="text-xs text-slate-500 mt-0.5">Registro cronológico de riego, fertilización, podas y labores fitosanitarias.</p>
         </div>
-        ${isClient ? '' : `<button onclick="window.openNewActividadModal()" class="px-4 py-2 bg-[#1B794B] hover:bg-[#166534] text-white text-xs font-semibold rounded-xl shadow-xs transition-all flex items-center gap-2">
-          <i data-lucide="plus" class="w-4 h-4"></i>
-          <span>Registrar Actividad</span>
-        </button>`}
+        <div class="flex flex-wrap items-center gap-2">
+          ${isClient ? '' : `<select onchange="window.setTecnicoLoteFilter(this.value)" aria-label="Filtrar actividades por lote" class="px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs text-slate-700 font-medium focus:outline-none">
+            <option value="">Todos los lotes</option>
+            ${availableLotes.map(l => {
+              const fincaTag = state.selectedFincaId === 'all' ? ` (${getFincaNombreForLote(l)})` : '';
+              return `<option value="${l.id}" ${state.tecnicoLoteFilter === l.id ? 'selected' : ''}>${escapeHtml(l.identificador + fincaTag)}</option>`;
+            }).join('')}
+          </select>`}
+          ${isClient ? '' : `<button onclick="window.openNewActividadModal()" class="px-4 py-2 bg-[#1B794B] hover:bg-[#166534] text-white text-xs font-semibold rounded-xl shadow-xs transition-all flex items-center gap-2">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            <span>Registrar Actividad</span>
+          </button>`}
+        </div>
       </div>
 
       <div class="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">
@@ -2513,7 +2740,7 @@ function renderActividadesView() {
             ${actividades.length ? actividades.map(a => `
               <tr class="hover:bg-slate-50/70 transition-colors">
                 <td class="p-3.5 font-bold text-slate-900">${a.tipoActividad}</td>
-                <td class="p-3.5 text-slate-600">${a.loteId}</td>
+                <td class="p-3.5 text-slate-600">${escapeHtml(getLotDisplayLabel(a.loteId))}</td>
                 <td class="p-3.5 text-slate-600">${a.descripcion}</td>
                 <td class="p-3.5 text-slate-700">${a.responsable}</td>
                 <td class="p-3.5 font-mono text-slate-500">${a.fecha}</td>
@@ -2523,7 +2750,7 @@ function renderActividadesView() {
                   </span>
                 </td>
               </tr>
-            `).join('') : '<tr><td colspan="6" class="p-5 text-center text-slate-500">No hay actividades registradas para esta finca.</td></tr>'}
+            `).join('') : '<tr><td colspan="6" class="p-5 text-center text-slate-500">No hay actividades registradas para el filtro seleccionado.</td></tr>'}
           </tbody>
         </table>
         </div>
@@ -2533,8 +2760,12 @@ function renderActividadesView() {
 }
 
 function renderProduccionView() {
-  const produccion = getVisibleRecords(state.produccion);
+  const baseProduccion = getVisibleRecords(state.produccion);
   const isClient = state.currentRole === 'cliente';
+  const availableLotes = isClient ? [] : getFilterableLotesForTechnician();
+  const produccion = isClient
+    ? baseProduccion
+    : baseProduccion.filter(p => doesRecordMatchLote(p, state.tecnicoLoteFilter));
   return `
     <div class="space-y-5">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -2542,7 +2773,14 @@ function renderProduccionView() {
           <h1 class="text-2xl font-bold tracking-tight text-slate-900">Producción y Cosecha</h1>
           <p class="text-xs text-slate-500 mt-0.5">Control de cosechas, rendimientos por hectárea y compradores de destino.</p>
         </div>
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+          ${isClient ? '' : `<select onchange="window.setTecnicoLoteFilter(this.value)" aria-label="Filtrar producción por lote" class="px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs text-slate-700 font-medium focus:outline-none">
+            <option value="">Todos los lotes</option>
+            ${availableLotes.map(l => {
+              const fincaTag = state.selectedFincaId === 'all' ? ` (${getFincaNombreForLote(l)})` : '';
+              return `<option value="${l.id}" ${state.tecnicoLoteFilter === l.id ? 'selected' : ''}>${escapeHtml(l.identificador + fincaTag)}</option>`;
+            }).join('')}
+          </select>`}
           ${isClient ? '' : `<button onclick="window.exportCSVAction()" class="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs rounded-xl flex items-center gap-1.5">
             <i data-lucide="download" class="w-4 h-4"></i>
             <span>Exportar CSV</span>
@@ -2572,7 +2810,7 @@ function renderProduccionView() {
             ${produccion.length ? produccion.map(p => `
               <tr class="hover:bg-slate-50/70 transition-colors">
                 <td class="p-3.5 font-mono text-slate-500">${p.fechaCosecha}</td>
-                <td class="p-3.5 font-bold text-slate-900">${p.loteId}</td>
+                <td class="p-3.5 font-bold text-slate-900">${escapeHtml(getLotDisplayLabel(p.loteId))}</td>
                 <td class="p-3.5 font-mono font-bold text-emerald-700">${p.cantidad} ${p.unidadMedida}</td>
                 <td class="p-3.5 font-mono text-slate-700">${p.rendimientoHa ? p.rendimientoHa.toFixed(1) : '—'} Kg/Ha</td>
                 <td class="p-3.5 text-slate-600">${p.calidad}</td>
@@ -2583,7 +2821,7 @@ function renderProduccionView() {
                   </button>
                 </td>`}
               </tr>
-            `).join('') : `<tr><td colspan="${isClient ? 6 : 7}" class="p-5 text-center text-slate-500">No hay cosechas registradas para esta finca.</td></tr>`}
+            `).join('') : `<tr><td colspan="${isClient ? 6 : 7}" class="p-5 text-center text-slate-500">No hay cosechas registradas para el filtro seleccionado.</td></tr>`}
           </tbody>
         </table>
         </div>
@@ -3209,12 +3447,12 @@ window.openFincaDetailModal = function(fincaId) {
           Cerrar
         </button>
 
-        ${state.currentRole === 'cliente' ? '' : `<div class="flex items-center gap-2 w-full sm:w-auto">
+        <div class="flex items-center gap-2 w-full sm:w-auto">
           <button type="button" onclick="window.selectFincaAndClose('${f.id}')" class="flex-1 sm:flex-none px-4 py-2 bg-[#1B794B] hover:bg-[#166534] text-white font-semibold text-xs rounded-xl shadow-xs transition-colors flex items-center justify-center gap-1.5">
             <i data-lucide="check" class="w-3.5 h-3.5"></i>
             <span>${isSelected ? 'Finca ya activa' : 'Seleccionar como Activa'}</span>
           </button>
-        </div>`}
+        </div>
       </div>
     </div>
   `;
@@ -3233,6 +3471,7 @@ window.selectFincaAndClose = function(fincaId) {
   state.save();
   window.closeModal();
   renderHeader();
+  initNavigation();
   renderCurrentView();
 };
 
@@ -3389,7 +3628,7 @@ function getTodayDate() {
   return new Date().toISOString().slice(0, 10);
 }
 
-function renderFarmNameField(id, fincaNombre = state.activeFinca?.nombre || '') {
+function renderFarmNameField(id, fincaNombre = state.activeFinca?.nombre || 'Según lote seleccionado') {
   return `
     <div>
       <label for="${id}" class="block text-xs font-semibold text-slate-700 mb-1">Nombre de la finca</label>
@@ -3403,11 +3642,14 @@ function getFincaNombreForLote(lote) {
 }
 
 function getLoteOptions(selectedId = '') {
-  return state.getLotesForFinca(state.selectedFincaId).map(lote => `
-    <option value="${lote.id}" ${lote.id === selectedId ? 'selected' : ''}>
-      ${lote.identificador} · ${lote.cultivoNombre}
-    </option>
-  `).join('');
+  return state.getLotesForFinca(state.selectedFincaId).map(lote => {
+    const fincaPrefix = state.selectedFincaId === 'all' ? `${getFincaNombreForLote(lote)} · ` : '';
+    return `
+      <option value="${lote.id}" ${lote.id === selectedId ? 'selected' : ''}>
+        ${escapeHtml(fincaPrefix + lote.identificador)} · ${escapeHtml(lote.cultivoNombre)}
+      </option>
+    `;
+  }).join('');
 }
 
 function openRegistrationModal(title, icon, formHTML) {
@@ -3448,7 +3690,10 @@ window.openNewCultivoModal = function() {
         <div>
           <label for="new-cul-lote" class="block text-xs font-semibold text-slate-700 mb-1">Lote asignado *</label>
           <select id="new-cul-lote" name="loteId" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs">
-            ${lotes.map(lote => `<option value="${lote.id}">${lote.identificador}</option>`).join('')}
+            ${lotes.map(lote => {
+              const fincaPrefix = state.selectedFincaId === 'all' ? `${getFincaNombreForLote(lote)} · ` : '';
+              return `<option value="${lote.id}">${escapeHtml(fincaPrefix + lote.identificador)}</option>`;
+            }).join('')}
           </select>
         </div>
       </div>
