@@ -2628,7 +2628,7 @@ function renderLoginScreen(mode = 'login') {
           <div>
             <label for="register-name" class="block text-xs font-semibold text-slate-700 mb-1">Nombre completo</label>
             <div class="relative">
-              <i data-lucide="user-round" class="w-4 h-4 text-slate-400 absolute left-3 top-3"></i>
+              <i data-lucide="user-round" class="w-4 h-4 text-slate-400 absolute inset-y-0 left-3 my-auto pointer-events-none"></i>
               <input type="text" id="register-name" autocomplete="name" required class="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600 transition-all" placeholder="Tu nombre" />
             </div>
           </div>
@@ -2636,7 +2636,7 @@ function renderLoginScreen(mode = 'login') {
           <div>
             <label for="${isRegistration ? 'register-email' : 'login-email'}" class="block text-xs font-semibold text-slate-700 mb-1">Correo electrónico</label>
             <div class="relative">
-              <i data-lucide="mail" class="w-4 h-4 text-slate-400 absolute left-3 top-3"></i>
+              <i data-lucide="mail" class="w-4 h-4 text-slate-400 absolute inset-y-0 left-3 my-auto pointer-events-none"></i>
               <input
                 type="email"
                 id="${isRegistration ? 'register-email' : 'login-email'}"
@@ -2656,7 +2656,7 @@ function renderLoginScreen(mode = 'login') {
               </button>`}
             </div>
             <div class="relative">
-              <i data-lucide="lock" class="w-4 h-4 text-slate-400 absolute left-3 top-2.5"></i>
+              <i data-lucide="lock" class="w-4 h-4 text-slate-400 absolute inset-y-0 left-3 my-auto pointer-events-none"></i>
               <input
                 type="password"
                 id="${isRegistration ? 'register-password' : 'login-pass'}"
@@ -2672,7 +2672,7 @@ function renderLoginScreen(mode = 'login') {
                 onclick="window.togglePasswordVisibility('${isRegistration ? 'register-password' : 'login-pass'}', this)"
                 aria-label="Mostrar contraseña"
                 aria-pressed="false"
-                class="absolute right-1 top-1/2 -translate-y-1/2 w-9 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 transition-colors"
+                class="absolute inset-y-0 right-1 my-auto w-9 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 transition-colors"
               >
                 <i data-lucide="eye" class="w-4 h-4"></i>
               </button>
@@ -2699,7 +2699,7 @@ function renderLoginScreen(mode = 'login') {
           <div>
             <label for="register-password-confirm" class="block text-xs font-semibold text-slate-700 mb-1">Confirmar contraseña</label>
             <div class="relative">
-              <i data-lucide="lock" class="w-4 h-4 text-slate-400 absolute left-3 top-2.5"></i>
+              <i data-lucide="lock" class="w-4 h-4 text-slate-400 absolute inset-y-0 left-3 my-auto pointer-events-none"></i>
               <input
                 type="password"
                 id="register-password-confirm"
@@ -2715,7 +2715,7 @@ function renderLoginScreen(mode = 'login') {
                 onclick="window.togglePasswordVisibility('register-password-confirm', this)"
                 aria-label="Mostrar confirmación de contraseña"
                 aria-pressed="false"
-                class="absolute right-1 top-1/2 -translate-y-1/2 w-9 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 transition-colors"
+                class="absolute inset-y-0 right-1 my-auto w-9 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 transition-colors"
               >
                 <i data-lucide="eye" class="w-4 h-4"></i>
               </button>
@@ -2992,7 +2992,7 @@ window.openForgotPasswordModal = function() {
         <label for="reset-password" class="block text-xs font-semibold text-slate-700 mb-1">Nueva contraseña *</label>
         <div class="relative">
           <input id="reset-password" name="password" type="password" minlength="6" required class="w-full pl-3 pr-11 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs" placeholder="Mínimo 6 caracteres (letras y números)" />
-          <button type="button" onclick="window.togglePasswordVisibility('reset-password', this)" aria-label="Mostrar contraseña" aria-pressed="false" class="absolute right-1 top-1/2 -translate-y-1/2 w-9 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-700">
+          <button type="button" onclick="window.togglePasswordVisibility('reset-password', this)" aria-label="Mostrar contraseña" aria-pressed="false" class="absolute inset-y-0 right-1 my-auto w-9 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-700">
             <i data-lucide="eye" class="w-4 h-4"></i>
           </button>
         </div>
@@ -3001,7 +3001,7 @@ window.openForgotPasswordModal = function() {
         <label for="reset-password-confirm" class="block text-xs font-semibold text-slate-700 mb-1">Confirmar nueva contraseña *</label>
         <div class="relative">
           <input id="reset-password-confirm" name="confirm" type="password" minlength="6" required class="w-full pl-3 pr-11 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs" placeholder="Repite la contraseña" />
-          <button type="button" onclick="window.togglePasswordVisibility('reset-password-confirm', this)" aria-label="Mostrar confirmación" aria-pressed="false" class="absolute right-1 top-1/2 -translate-y-1/2 w-9 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-700">
+          <button type="button" onclick="window.togglePasswordVisibility('reset-password-confirm', this)" aria-label="Mostrar confirmación" aria-pressed="false" class="absolute inset-y-0 right-1 my-auto w-9 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-700">
             <i data-lucide="eye" class="w-4 h-4"></i>
           </button>
         </div>
@@ -3142,7 +3142,7 @@ window.openFincaDetailModal = function(fincaId) {
       </div>
 
       <!-- Quick Stats -->
-      <div class="grid grid-cols-1 sm:grid-cols-${isClient ? '3' : '4'} gap-3 text-center">
+      <div class="grid grid-cols-1 ${isClient ? 'sm:grid-cols-3' : 'sm:grid-cols-4'} gap-3 text-center">
         <div class="p-3 bg-slate-50 border border-slate-200/80 rounded-xl">
           <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Área Total</span>
           <p class="text-lg font-black text-slate-900 font-mono mt-0.5">${f.areaTotal} Ha</p>
