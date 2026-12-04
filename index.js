@@ -2442,10 +2442,10 @@ function renderFichaCultivoView() {
             <span>Editar</span>
           </button>`}
 
-          ${isClient ? '' : `<button onclick="window.openNewActividadModal('${c.id}')" class="px-4 py-2 bg-[#1B794B] hover:bg-[#166534] text-white font-semibold text-xs rounded-xl shadow-xs transition-all flex items-center gap-1.5">
+          ${isClient ? `<button onclick="window.openNewActividadModal('${c.id}')" class="px-4 py-2 bg-[#1B794B] hover:bg-[#166534] text-white font-semibold text-xs rounded-xl shadow-xs transition-all flex items-center gap-1.5">
             <i data-lucide="plus" class="w-4 h-4"></i>
             <span>Registrar actividad</span>
-          </button>`}
+          </button>` : ''}
         </div>
       </div>
 
@@ -2544,8 +2544,8 @@ function renderFichaCultivoView() {
           <div class="space-y-2 text-xs">
             ${actividades.length ? actividades.slice(0, 5).map(activity => `
               <div class="flex items-center justify-between gap-3 p-2 rounded-lg bg-slate-50">
-                <span class="font-semibold text-slate-800">${activity.tipoActividad} · ${activity.descripcion}</span>
-                <span class="shrink-0 text-slate-400 font-mono">${activity.fecha}</span>
+                <span class="font-semibold text-slate-800">${escapeHtml(activity.tipoActividad)} · ${escapeHtml(activity.descripcion)}</span>
+                <span class="shrink-0 text-slate-400 font-mono">${escapeHtml(activity.fecha)}</span>
               </div>
             `).join('') : '<p class="text-slate-500">No hay actividades registradas para este cultivo.</p>'}
           </div>
@@ -2586,7 +2586,7 @@ function renderSensoresView() {
           <p class="text-xs text-slate-500 mt-0.5">Telemetría en tiempo real y estado de baterías por lote.</p>
         </div>
         <div class="flex items-center gap-2 text-xs">
-          <select onchange="window.setTecnicoLoteFilter(this.value)" aria-label="Filtrar sensores por lote" class="px-3 py-2 bg-white border border-slate-200 rounded-xl text-slate-700 font-medium focus:outline-none">
+          <select onchange="window.setTecnicoLoteFilter(this.value)" aria-label="Filtrar sensores por lote" class="w-full sm:w-auto max-w-xs px-3 py-2 bg-white border border-slate-200 rounded-xl text-slate-700 font-medium focus:outline-none">
             <option value="">Todos los lotes</option>
             ${availableLotes.map(l => {
               const fincaTag = state.selectedFincaId === 'all' ? ` (${getFincaNombreForLote(l)})` : '';
@@ -2709,17 +2709,17 @@ function renderActividadesView() {
           <p class="text-xs text-slate-500 mt-0.5">Registro cronológico de riego, fertilización, podas y labores fitosanitarias.</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
-          ${isClient ? '' : `<select onchange="window.setTecnicoLoteFilter(this.value)" aria-label="Filtrar actividades por lote" class="px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs text-slate-700 font-medium focus:outline-none">
+          ${isClient ? '' : `<select onchange="window.setTecnicoLoteFilter(this.value)" aria-label="Filtrar actividades por lote" class="w-full sm:w-auto max-w-xs px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs text-slate-700 font-medium focus:outline-none">
             <option value="">Todos los lotes</option>
             ${availableLotes.map(l => {
               const fincaTag = state.selectedFincaId === 'all' ? ` (${getFincaNombreForLote(l)})` : '';
               return `<option value="${l.id}" ${state.tecnicoLoteFilter === l.id ? 'selected' : ''}>${escapeHtml(l.identificador + fincaTag)}</option>`;
             }).join('')}
           </select>`}
-          ${isClient ? '' : `<button onclick="window.openNewActividadModal()" class="px-4 py-2 bg-[#1B794B] hover:bg-[#166534] text-white text-xs font-semibold rounded-xl shadow-xs transition-all flex items-center gap-2">
+          ${isClient ? `<button onclick="window.openNewActividadModal()" class="px-4 py-2 bg-[#1B794B] hover:bg-[#166534] text-white text-xs font-semibold rounded-xl shadow-xs transition-all flex items-center gap-2">
             <i data-lucide="plus" class="w-4 h-4"></i>
             <span>Registrar Actividad</span>
-          </button>`}
+          </button>` : ''}
         </div>
       </div>
 
@@ -2739,14 +2739,14 @@ function renderActividadesView() {
           <tbody class="divide-y divide-slate-100">
             ${actividades.length ? actividades.map(a => `
               <tr class="hover:bg-slate-50/70 transition-colors">
-                <td class="p-3.5 font-bold text-slate-900">${a.tipoActividad}</td>
+                <td class="p-3.5 font-bold text-slate-900">${escapeHtml(a.tipoActividad)}</td>
                 <td class="p-3.5 text-slate-600">${escapeHtml(getLotDisplayLabel(a.loteId))}</td>
-                <td class="p-3.5 text-slate-600">${a.descripcion}</td>
-                <td class="p-3.5 text-slate-700">${a.responsable}</td>
-                <td class="p-3.5 font-mono text-slate-500">${a.fecha}</td>
+                <td class="p-3.5 text-slate-600">${escapeHtml(a.descripcion)}</td>
+                <td class="p-3.5 text-slate-700">${escapeHtml(a.responsable)}</td>
+                <td class="p-3.5 font-mono text-slate-500">${escapeHtml(a.fecha)}</td>
                 <td class="p-3.5">
                   <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">
-                    ${a.estado}
+                    ${escapeHtml(a.estado)}
                   </span>
                 </td>
               </tr>
@@ -2769,28 +2769,34 @@ function renderProduccionView() {
   return `
     <div class="space-y-5">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
+        <div class="min-w-0">
           <h1 class="text-2xl font-bold tracking-tight text-slate-900">Producción y Cosecha</h1>
           <p class="text-xs text-slate-500 mt-0.5">Control de cosechas, rendimientos por hectárea y compradores de destino.</p>
         </div>
-        <div class="flex flex-wrap items-center gap-2">
-          ${isClient ? '' : `<select onchange="window.setTecnicoLoteFilter(this.value)" aria-label="Filtrar producción por lote" class="px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs text-slate-700 font-medium focus:outline-none">
-            <option value="">Todos los lotes</option>
-            ${availableLotes.map(l => {
-              const fincaTag = state.selectedFincaId === 'all' ? ` (${getFincaNombreForLote(l)})` : '';
-              return `<option value="${l.id}" ${state.tecnicoLoteFilter === l.id ? 'selected' : ''}>${escapeHtml(l.identificador + fincaTag)}</option>`;
-            }).join('')}
-          </select>`}
-          ${isClient ? '' : `<button onclick="window.exportCSVAction()" class="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs rounded-xl flex items-center gap-1.5">
-            <i data-lucide="download" class="w-4 h-4"></i>
+        <div class="flex flex-wrap sm:flex-nowrap items-center gap-2 shrink-0 self-start sm:self-auto">
+          <button type="button" onclick="window.exportCSVAction()" class="px-3.5 py-2 bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 font-semibold text-xs rounded-xl shadow-2xs flex items-center gap-1.5 whitespace-nowrap transition-colors">
+            <i data-lucide="download" class="w-4 h-4 text-emerald-700"></i>
             <span>Exportar CSV</span>
-          </button>`}
-          ${isClient ? '' : `<button onclick="window.openNewProduccionModal()" class="px-4 py-2 bg-[#1B794B] hover:bg-[#166534] text-white text-xs font-semibold rounded-xl shadow-xs transition-all flex items-center gap-2">
+          </button>
+          ${isClient ? '' : `<button type="button" onclick="window.openNewProduccionModal()" class="px-4 py-2 bg-[#1B794B] hover:bg-[#166534] text-white text-xs font-semibold rounded-xl shadow-xs transition-all flex items-center gap-2 whitespace-nowrap">
             <i data-lucide="plus" class="w-4 h-4"></i>
             <span>Registrar Cosecha</span>
           </button>`}
         </div>
       </div>
+
+      ${isClient ? '' : `
+      <div class="bg-white p-3 rounded-2xl border border-slate-200/80 shadow-2xs flex flex-wrap items-center gap-2 text-xs">
+        <select onchange="window.setTecnicoLoteFilter(this.value)" aria-label="Filtrar producción por lote" class="w-full sm:w-auto max-w-xs px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-700 font-medium focus:outline-none">
+          <option value="">Todos los lotes</option>
+          ${availableLotes.map(l => {
+            const fincaTag = state.selectedFincaId === 'all' ? ` (${getFincaNombreForLote(l)})` : '';
+            return `<option value="${l.id}" ${state.tecnicoLoteFilter === l.id ? 'selected' : ''}>${escapeHtml(l.identificador + fincaTag)}</option>`;
+          }).join('')}
+        </select>
+        ${state.tecnicoLoteFilter ? `<button type="button" onclick="window.setTecnicoLoteFilter('')" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-xl transition-colors">Limpiar</button>` : ''}
+      </div>
+      `}
 
       <div class="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">
         <div class="overflow-x-auto">
@@ -3772,12 +3778,18 @@ window.saveNewCultivoSubmit = function(event) {
 };
 
 window.openNewActividadModal = function(cultivoId = '') {
-  if (state.currentRole === 'cliente') return;
-  const cultivo = state.cultivos.find(item => item.id === cultivoId);
-  const loteInicial = cultivo?.loteId || state.selectedLoteId;
+  if (state.currentRole !== 'cliente') return;
+  const finca = state.activeFinca;
+  const lotes = finca ? state.getLotesForFinca(finca.id) : [];
+  if (!finca || lotes.length === 0) {
+    window.showToast('Primero debes tener una finca con lotes para registrar una actividad.');
+    return;
+  }
+  const cultivo = state.cultivos.find(item => item.id === cultivoId && item.terrenoId === finca.id);
+  const loteInicial = cultivo?.loteId || (lotes.some(l => l.id === state.selectedLoteId) ? state.selectedLoteId : lotes[0].id);
   const bodyHTML = `
     <form novalidate onsubmit="window.saveNewActividadSubmit(event)" class="space-y-4">
-      ${renderFarmNameField('new-act-finca')}
+      ${renderFarmNameField('new-act-finca', finca.nombre)}
       <div>
         <label for="new-act-tipo" class="block text-xs font-semibold text-slate-700 mb-1">Tipo de actividad *</label>
         <select id="new-act-tipo" name="tipo" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs">
@@ -3804,7 +3816,7 @@ window.openNewActividadModal = function(cultivoId = '') {
         </div>
         <div>
           <label for="new-act-owner" class="block text-xs font-semibold text-slate-700 mb-1">Responsable *</label>
-          <input id="new-act-owner" name="responsable" value="${state.currentUser?.nombre || ''}" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs" />
+          <input id="new-act-owner" name="responsable" value="${escapeHtml(state.currentUser?.nombre || '')}" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs" />
         </div>
       </div>
       <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
@@ -3818,20 +3830,22 @@ window.openNewActividadModal = function(cultivoId = '') {
 
 window.saveNewActividadSubmit = function(event) {
   event.preventDefault();
-  if (state.currentRole === 'cliente') return;
+  if (state.currentRole !== 'cliente') return;
   if (!validateForm(event)) return;
   const form = event.currentTarget;
-  const lote = state.lotes.find(item => item.id === form.elements.loteId.value) ||
-    initialLotes.find(item => item.id === form.elements.loteId.value);
-  if (!lote) {
-    window.showToast('Selecciona un lote válido para la actividad.');
+  const finca = state.activeFinca;
+  const fincaLotes = finca ? state.getLotesForFinca(finca.id) : [];
+  const lote = fincaLotes.find(item => item.id === form.elements.loteId.value);
+  if (!lote || !canClientAccessFinca(lote.terrenoId)) {
+    window.showToast('Selecciona un lote válido de tu finca para la actividad.');
     return;
   }
   const cultivo = state.cultivos.find(item => item.loteId === lote.id);
   const actividad = {
     id: 'act-' + Date.now(),
+    clienteId: state.currentUser?.id || '',
     cultivoId: cultivo?.id || '',
-    loteId: lote.identificador,
+    loteId: lote.id,
     terrenoId: lote.terrenoId,
     fincaNombre: getFincaNombreForLote(lote),
     tipoActividad: form.elements.tipo.value,
@@ -3841,7 +3855,7 @@ window.saveNewActividadSubmit = function(event) {
     estado: 'realizada'
   };
   state.actividades.unshift(actividad);
-  state.addAuditLog('Actividades', 'Registro', `${actividad.tipoActividad} registrada en ${lote.identificador}.`);
+  state.addAuditLog('Actividades', 'Registro', `${actividad.tipoActividad} registrada por ${state.currentUser?.nombre || 'cliente'} en ${lote.identificador}.`);
   state.save();
   window.closeModal();
   renderCurrentView();
@@ -4127,16 +4141,42 @@ window.updateCultivoSubmit = function(event, cultivoId) {
 };
 
 window.exportCSVAction = function() {
-  let csv = "Fecha,Lote,Cantidad,Unidad,Comprador\n";
-  getVisibleRecords(state.produccion).forEach(p => {
-    csv += `${p.fechaCosecha},${p.loteId},${p.cantidad},${p.unidadMedida},${p.compradorDestino}\n`;
-  });
-  const blob = new Blob([csv], { type: 'text/csv' });
+  const baseProduccion = getVisibleRecords(state.produccion);
+  const records = state.currentRole === 'tecnico'
+    ? baseProduccion.filter(p => doesRecordMatchLote(p, state.tecnicoLoteFilter))
+    : baseProduccion;
+  if (!records.length) {
+    window.showToast('No hay cosechas visibles para exportar.');
+    return;
+  }
+  const csvCell = value => `"${String(value ?? '').replace(/"/g, '""')}"`;
+  const rows = [
+    ['Fecha', 'Finca', 'Lote', 'Cantidad', 'Unidad', 'Rendimiento (Kg/Ha)', 'Calidad', 'Comprador Destino'],
+    ...records.map(p => {
+      const fincaNombre = p.fincaNombre || state.fincas.find(f => f.id === getRecordFincaId(p))?.nombre || '';
+      return [
+        p.fechaCosecha,
+        fincaNombre,
+        getLotDisplayLabel(p.loteId),
+        p.cantidad,
+        p.unidadMedida,
+        p.rendimientoHa ? p.rendimientoHa.toFixed(1) : '',
+        p.calidad,
+        p.compradorDestino
+      ];
+    })
+  ];
+  const csv = '\uFEFF' + rows.map(row => row.map(csvCell).join(',')).join('\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
   const url = window.URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.setAttribute('href', url);
   a.setAttribute('download', `Reporte_Produccion_AgroControl_${Date.now()}.csv`);
+  document.body.appendChild(a);
   a.click();
+  a.remove();
+  window.setTimeout(() => window.URL.revokeObjectURL(url), 1000);
+  window.showToast('Reporte CSV exportado correctamente.');
 };
 
 window.resolverAlerta = function(alertaId) {
