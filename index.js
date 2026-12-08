@@ -1,25 +1,11 @@
 // AgroControl - Sistema Agropecuario y Gestión de Cultivos
 // Basado en los Mockups Oficiales de AgroControl (Omar Dangond, Deyner Herrera, Hervis Castellano, Daniel Vesga)
-import {
-  evaluatePasswordPolicy,
-  getAuthErrorMessage,
-  loginLocally,
-  registerLocally,
-  resetLocalPassword
-} from './auth.js';
 
 // Initial Data Seeds
 const initialUsers = [
-  { id: 'usr-tecnico-1', nombre: 'Juan Pérez Velásquez', documento: '71987654', correo: 'juan.perez@agrocontrol.io', telefono: '3109876543', rol: 'tecnico', estado: 'activo' },
-  { id: 'usr-cliente-1', nombre: 'Cliente El Paraíso', documento: '9000000001', correo: 'cliente.paraiso@finca.com', telefono: '3204567890', rol: 'cliente', fincaId: 'ter-2', fincaIds: ['ter-2', 'ter-1', 'ter-5', 'ter-3'], estado: 'activo' },
-  { id: 'usr-cliente-2', nombre: 'Cliente San José', documento: '9000000002', correo: 'cliente.sanjose@finca.com', telefono: '3157788990', rol: 'cliente', fincaId: 'ter-4', fincaIds: ['ter-4', 'ter-3'], estado: 'activo' }
+  { id: 'usr-admin-1', nombre: 'Administrador AgroControl', documento: '9000000001', correo: 'admin@agrocontrol.io', telefono: '3204567890', rol: 'admin', estado: 'activo' },
+  { id: 'usr-tecnico-1', nombre: 'Juan Pérez Velásquez', documento: '71987654', correo: 'juan.perez@agrocontrol.io', telefono: '3109876543', rol: 'tecnico', estado: 'activo' }
 ];
-
-function getClientFincaIds(user) {
-  if (!user || user.rol !== 'cliente') return [];
-  const fincaIds = Array.isArray(user.fincaIds) ? user.fincaIds : [];
-  return [...new Set([...fincaIds, user.fincaId].filter(Boolean))];
-}
 
 const initialFincas = [
   {
@@ -605,8 +591,8 @@ const initialActividades = [
 ];
 
 const initialQuejas = [
-  { id: 'queja-1', clienteId: 'usr-cliente-1', cliente: 'María Fernanda Ruiz', fincaId: 'ter-2', asunto: 'Baja presión en el sistema de riego', descripcion: 'El riego por goteo del Lote B tiene poca presión desde esta mañana.', fecha: 'Hoy 09:20', estado: 'Pendiente' },
-  { id: 'queja-2', clienteId: 'usr-cliente-2', cliente: 'Pedro Nel Gómez', fincaId: 'ter-4', asunto: 'Revisión de sensor de humedad', descripcion: 'El sensor del lote de cacao muestra la misma lectura desde ayer.', fecha: 'Ayer 16:40', estado: 'En revisión' }
+  { id: 'queja-1', clienteId: 'usr-admin-1', cliente: 'María Fernanda Ruiz', fincaId: 'ter-2', asunto: 'Baja presión en el sistema de riego', descripcion: 'El riego por goteo del Lote B tiene poca presión desde esta mañana.', fecha: 'Hoy 09:20', estado: 'Pendiente' },
+  { id: 'queja-2', clienteId: 'usr-tecnico-1', cliente: 'Pedro Nel Gómez', fincaId: 'ter-4', asunto: 'Revisión de sensor de humedad', descripcion: 'El sensor del lote de cacao muestra la misma lectura desde ayer.', fecha: 'Ayer 16:40', estado: 'En revisión' }
 ];
 
 const initialProduccion = [
@@ -636,14 +622,13 @@ class StateManager {
       });
     }
     savedUsers = savedUsers
-      .filter(u => u && (u.rol === 'cliente' || u.rol === 'tecnico' || u.authProvider))
+      .filter(u => u && u.id !== 'usr-cliente-1' && u.id !== 'usr-cliente-2' && (u.rol === 'admin' || u.rol === 'tecnico' || u.rol === 'cliente' || u.authProvider))
       .map(u => {
-        const seedMatch = initialUsers.find(initU => initU.id === u.id);
-        const normalizedUser = u.rol !== 'tecnico' ? { ...u, rol: 'cliente' } : { ...u };
-        if (seedMatch && Array.isArray(seedMatch.fincaIds)) {
-          normalizedUser.fincaIds = [...new Set([...getClientFincaIds(normalizedUser), ...seedMatch.fincaIds])];
-        }
-        return normalizedUser;
+        const normalizedRole = u.rol === 'tecnico' ? 'tecnico' : 'admin';
+        const cleaned = { ...u, rol: normalizedRole };
+        delete cleaned.fincaId;
+        delete cleaned.fincaIds;
+        return cleaned;
       });
     localStorage.setItem('agro_users', JSON.stringify(savedUsers));
     this.users = savedUsers;
@@ -655,8 +640,9 @@ class StateManager {
       savedSession = null;
     }
     if (savedSession && savedSession.id) {
+      const targetSessionId = savedSession.id === 'usr-cliente-1' ? 'usr-admin-1' : savedSession.id;
       const matchedUser = this.users.find(u =>
-        u.id === savedSession.id || (u.authUid && savedSession.authUid && u.authUid === savedSession.authUid)
+        u.id === targetSessionId || (u.authUid && savedSession.authUid && u.authUid === savedSession.authUid)
       );
       this.currentUser = matchedUser && matchedUser.estado !== 'inactivo' ? matchedUser : null;
     } else {
@@ -723,10 +709,9 @@ class StateManager {
     this.bitacoraAudit = JSON.parse(localStorage.getItem('agro_audit')) || [];
 
     const savedSelectedFincaId = localStorage.getItem('agro_selected_finca');
-    const clientFincaIds = getClientFincaIds(this.currentUser);
-    this.selectedFincaId = this.currentRole === 'cliente'
-      ? (clientFincaIds.includes(savedSelectedFincaId) ? savedSelectedFincaId : clientFincaIds[0])
-      : (savedSelectedFincaId === 'all' || this.fincas.some(f => f.id === savedSelectedFincaId) ? savedSelectedFincaId : 'all');
+    this.selectedFincaId = (savedSelectedFincaId === 'all' || this.fincas.some(f => f.id === savedSelectedFincaId))
+      ? savedSelectedFincaId
+      : 'all';
     const fincaLotes = this.getLotesForFinca(this.selectedFincaId);
     this.selectedLoteId = (fincaLotes[0] && fincaLotes[0].id) || 'lot-p1';
     this.selectedCultivoId = 'cul-tomate';
@@ -741,18 +726,18 @@ class StateManager {
     this.cultivoTipoFilter = '';
     this.cultivoEtapaFilter = '';
     this.tecnicoLoteFilter = '';
+    this.fincaUbicacionFilter = '';
+    this.fincaEstadoFilter = '';
+    this.userSearchFilter = '';
+    this.userRoleFilter = '';
+    this.userEstadoFilter = '';
   }
 
   get currentRole() {
-    return this.currentUser?.rol === 'tecnico' ? 'tecnico' : 'cliente';
+    return this.currentUser?.rol === 'tecnico' ? 'tecnico' : 'admin';
   }
 
   get activeFinca() {
-    if (this.currentRole === 'cliente') {
-      const fincaIds = getClientFincaIds(this.currentUser);
-      return this.fincas.find(f => f.id === this.selectedFincaId && fincaIds.includes(f.id))
-        || this.fincas.find(f => fincaIds.includes(f.id));
-    }
     if (this.selectedFincaId === 'all') return null;
     return this.fincas.find(f => f.id === this.selectedFincaId) || this.fincas[0];
   }
@@ -800,11 +785,16 @@ class StateManager {
     );
 
     if (!foundUser && cleanId.length === 0) {
-      foundUser = this.users.find(u => u.rol === 'cliente') || this.users[0];
+      foundUser = this.users.find(u => u.rol === 'admin' && u.estado !== 'inactivo')
+        || this.users.find(u => u.estado !== 'inactivo')
+        || this.users[0];
     }
 
     if (!foundUser) {
-      return { success: false, message: 'Usuario no registrado. Usa cliente.paraiso@finca.com o juan.perez@agrocontrol.io' };
+      return { success: false, message: 'Usuario no registrado. Usa admin@agrocontrol.io o juan.perez@agrocontrol.io' };
+    }
+    if (foundUser.estado === 'inactivo') {
+      return { success: false, message: 'Esta cuenta está inactiva. Contacta al administrador.' };
     }
 
     this.currentUser = foundUser;
@@ -816,56 +806,58 @@ class StateManager {
     this.cultivoTipoFilter = '';
     this.cultivoEtapaFilter = '';
     this.tecnicoLoteFilter = '';
-    if (foundUser.rol === 'cliente') {
-      const fincaIds = getClientFincaIds(foundUser);
-      if (!fincaIds.includes(this.selectedFincaId)) this.selectedFincaId = fincaIds[0];
-      const fincaLotes = this.getLotesForFinca(this.selectedFincaId);
-      this.selectedLoteId = fincaLotes[0]?.id || '';
-    } else {
-      this.selectedFincaId = 'all';
-      this.selectedLoteId = this.lotes[0]?.id || '';
-    }
+    this.fincaUbicacionFilter = '';
+    this.fincaEstadoFilter = '';
+    this.userSearchFilter = '';
+    this.userRoleFilter = '';
+    this.userEstadoFilter = '';
+    this.selectedFincaId = 'all';
+    this.selectedLoteId = this.lotes[0]?.id || '';
     localStorage.setItem('agro_session', JSON.stringify(foundUser));
     this.save();
     this.addAuditLog('Autenticación', 'Inicio de Sesión', `Usuario ${foundUser.nombre} ingresó a AgroControl.`);
     return { success: true, user: foundUser };
   }
 
-  setAuthenticatedUser(authUser, provider = 'local') {
-    const email = (authUser.email || '').trim().toLowerCase();
-    let user = this.users.find(existing => existing.authUid === authUser.uid);
+  setAuthenticatedUser(authUser, provider = 'google-emulator') {
+    const email = (authUser?.email || '').trim().toLowerCase();
+    const user = this.users.find(existing =>
+      (email && existing.correo && existing.correo.toLowerCase() === email) ||
+      (authUser?.uid && existing.authUid && existing.authUid === authUser.uid)
+    );
 
     if (!user) {
-      user = {
-        id: authUser.uid,
-        authUid: authUser.uid,
-        authProvider: provider,
-        nombre: authUser.displayName || email.split('@')[0],
-        documento: '',
-        correo: email,
-        telefono: '',
-        rol: 'cliente',
-        fincaIds: [],
-        estado: 'activo'
-      };
-      this.users.push(user);
+      throw new Error('Acceso denegado: este correo de Google no está autorizado en esta plataforma privada.');
     }
 
+    if (user.estado === 'inactivo') {
+      throw new Error('Tu cuenta está inactiva. Contacta al administrador para habilitar el acceso.');
+    }
+
+    user.authUid = user.authUid || authUser.uid || `google-${user.id}`;
     user.authProvider = provider;
-    user.nombre = authUser.displayName || user.nombre || email.split('@')[0];
-    user.correo = email;
-    if (provider === 'google-local' || provider === 'local' || !user.rol) {
-      user.rol = 'cliente';
+    if (!user.rol || !['admin', 'tecnico'].includes(user.rol)) {
+      user.rol = 'admin';
     }
     this.currentUser = user;
     this.activeView = 'dashboard';
-    if (user.rol === 'cliente') {
-      const fincaIds = getClientFincaIds(user);
-      this.selectedFincaId = fincaIds.includes(this.selectedFincaId) ? this.selectedFincaId : (fincaIds[0] || '');
-      this.selectedLoteId = this.selectedFincaId ? (this.getLotesForFinca(this.selectedFincaId)[0]?.id || '') : '';
-    }
+    this.loteEstadoFilter = '';
+    this.loteCultivoFilter = '';
+    this.cultivoNameFilter = '';
+    this.cultivoLoteFilter = '';
+    this.cultivoTipoFilter = '';
+    this.cultivoEtapaFilter = '';
+    this.tecnicoLoteFilter = '';
+    this.fincaUbicacionFilter = '';
+    this.fincaEstadoFilter = '';
+    this.userSearchFilter = '';
+    this.userRoleFilter = '';
+    this.userEstadoFilter = '';
+    this.selectedFincaId = 'all';
+    this.selectedLoteId = this.lotes[0]?.id || '';
     localStorage.setItem('agro_session', JSON.stringify(user));
     this.save();
+    this.addAuditLog('Autenticación', 'Acceso Google', `Usuario ${user.nombre} (${user.correo}) ingresó mediante Google.`);
     return user;
   }
 
@@ -892,11 +884,8 @@ function getRecordFincaId(record) {
 }
 
 function getVisibleRecords(records) {
-  if (state.currentRole === 'tecnico') {
-    if (!state.selectedFincaId || state.selectedFincaId === 'all') return records;
-    return getRecordsForFinca(records, state.selectedFincaId);
-  }
-  return getRecordsForFinca(records, canClientAccessFinca(state.selectedFincaId) ? state.selectedFincaId : '');
+  if (!state.selectedFincaId || state.selectedFincaId === 'all') return records;
+  return getRecordsForFinca(records, state.selectedFincaId);
 }
 
 function getRecordsForFinca(records, fincaId) {
@@ -936,14 +925,8 @@ function getFarmMainProduct(finca) {
   return cropNames.includes(finca.productoPrincipal) ? finca.productoPrincipal : '';
 }
 
-function canClientAccessFinca(fincaId) {
-  return state.currentRole !== 'cliente' || getClientFincaIds(state.currentUser).includes(fincaId);
-}
-
 function getVisibleFincas() {
-  return state.currentRole === 'cliente'
-    ? state.fincas.filter(finca => getClientFincaIds(state.currentUser).includes(finca.id))
-    : state.fincas;
+  return state.fincas;
 }
 
 function escapeHtml(value) {
@@ -987,8 +970,6 @@ function validateForm(event) {
 
 // Global Window Helpers & Interactions
 window.handleFincaChange = function(fincaId) {
-  if (state.currentRole === 'cliente' && fincaId === 'all') return;
-  if (!canClientAccessFinca(fincaId)) return;
   state.selectedFincaId = fincaId;
   state.loteEstadoFilter = '';
   state.loteCultivoFilter = '';
@@ -1026,7 +1007,7 @@ window.openGlobalSearchResult = function(type, id) {
   } else if (type === 'lote') {
     if (state.currentRole === 'tecnico') return;
     const lote = state.lotes.find(item => item.id === id);
-    if (!lote || !canClientAccessFinca(lote.terrenoId)) return;
+    if (!lote) return;
     state.selectedFincaId = lote.terrenoId;
     state.selectedLoteId = lote.id;
     state.save();
@@ -1035,7 +1016,7 @@ window.openGlobalSearchResult = function(type, id) {
   } else if (type === 'cultivo') {
     window.switchView('ficha_cultivo', id);
   } else if (type === 'sensor') {
-    if (state.currentRole === 'cliente') return;
+    if (state.currentRole !== 'tecnico') return;
     window.switchView('sensores');
   }
 };
@@ -1049,15 +1030,15 @@ function renderGlobalSearchResults() {
     return;
   }
 
-  const isClient = state.currentRole === 'cliente';
+  const isTecnico = state.currentRole === 'tecnico';
   const searchableItems = [
-    ...(isClient ? getVisibleFincas()
+    ...(!isTecnico ? getVisibleFincas()
       .map(item => ({ type: 'finca', id: item.id, label: item.nombre, detail: item.ubicacion, icon: 'home' })) : []),
-    ...(isClient ? getVisibleRecords(state.lotes)
+    ...(!isTecnico ? getVisibleRecords(state.lotes)
       .map(item => ({ type: 'lote', id: item.id, label: item.identificador, detail: item.cultivoNombre, icon: 'map' })) : []),
     ...getVisibleRecords(state.cultivos)
       .map(item => ({ type: 'cultivo', id: item.id, label: item.nombre, detail: item.tipoCultivo, icon: 'sprout' })),
-    ...(!isClient ? getVisibleRecords(state.sensores).map(item => ({ type: 'sensor', id: item.id, label: item.codigo, detail: `${item.tipo} · ${item.lote}`, icon: 'cpu' })) : [])
+    ...(isTecnico ? getVisibleRecords(state.sensores).map(item => ({ type: 'sensor', id: item.id, label: item.codigo, detail: `${item.tipo} · ${item.lote}`, icon: 'cpu' })) : [])
   ];
   const matches = searchableItems.filter(item =>
     `${item.label} ${item.detail}`.toLowerCase().includes(query)
@@ -1094,15 +1075,15 @@ window.showToast = function(message) {
 };
 
 function getAllowedViewsForRole(role = state.currentRole) {
-  return role === 'tecnico'
-    ? ['dashboard', 'sensores', 'quejas', 'actividades', 'produccion', 'cultivos', 'ficha_cultivo']
-    : ['dashboard', 'fincas', 'terrenos', 'cultivos', 'ficha_cultivo', 'clima', 'alertas', 'actividades', 'produccion', 'quejas'];
+  if (role === 'tecnico') {
+    return ['dashboard', 'sensores', 'quejas', 'actividades', 'produccion', 'cultivos', 'ficha_cultivo'];
+  }
+  const baseViews = ['dashboard', 'fincas', 'terrenos', 'cultivos', 'ficha_cultivo', 'clima', 'alertas', 'actividades', 'produccion', 'quejas'];
+  return role === 'admin' ? [...baseViews, 'usuarios'] : baseViews;
 }
 
 window.switchView = function(viewId, param = null) {
   if (!getAllowedViewsForRole().includes(viewId)) return;
-  if (state.currentRole === 'cliente' && viewId === 'ficha_cultivo' && param &&
-      !getVisibleRecords(state.cultivos).some(cultivo => cultivo.id === param)) return;
   state.activeView = viewId;
   if (viewId === 'ficha_cultivo' && param) {
     state.selectedCultivoId = param;
@@ -1152,20 +1133,55 @@ window.setTecnicoLoteFilter = function(loteId) {
   renderCurrentView();
 };
 
+window.setFincaFilter = function(key, value) {
+  if (key === 'ubicacion') state.fincaUbicacionFilter = value;
+  else if (key === 'estado') state.fincaEstadoFilter = value;
+  else if (key === 'reset') {
+    state.fincaUbicacionFilter = '';
+    state.fincaEstadoFilter = '';
+  }
+  renderCurrentView();
+};
+
+window.setUserFilter = function(key, value) {
+  if (key === 'search') state.userSearchFilter = value;
+  else if (key === 'rol') state.userRoleFilter = value;
+  else if (key === 'estado') state.userEstadoFilter = value;
+  else if (key === 'reset') {
+    state.userSearchFilter = '';
+    state.userRoleFilter = '';
+    state.userEstadoFilter = '';
+  }
+  renderCurrentView();
+};
+
 window.openComplaintModal = function() {
-  if (state.currentRole !== 'cliente') return;
+  if (state.currentRole !== 'admin') return;
   const container = document.getElementById('modal-container');
   if (!container) return;
+  const fincas = getVisibleFincas();
+  const activeFinca = state.activeFinca;
+  const fincaFieldHTML = activeFinca
+    ? renderFarmNameField('complaint-finca', activeFinca.nombre)
+    : `
+      <div>
+        <label for="complaint-finca-id" class="block text-xs font-semibold text-slate-700 mb-1">Finca asociada</label>
+        <select id="complaint-finca-id" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs">
+          <option value="">General (Todas las fincas)</option>
+          ${fincas.map(f => `<option value="${f.id}">${escapeHtml(f.nombre)}</option>`).join('')}
+        </select>
+      </div>
+    `;
   const bodyHTML = `
     <form novalidate onsubmit="window.submitComplaint(event)" class="space-y-4">
-      ${renderFarmNameField('complaint-finca', state.activeFinca?.nombre || 'Sin finca asignada (opcional)')}
+      ${fincaFieldHTML}
       <div>
         <label for="complaint-subject" class="block text-xs font-semibold text-slate-700 mb-1">Asunto *</label>
         <input id="complaint-subject" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs" placeholder="Describe brevemente el problema" />
       </div>
       <div>
         <label for="complaint-description" class="block text-xs font-semibold text-slate-700 mb-1">Detalle *</label>
-        <textarea id="complaint-description" required minlength="10" rows="4" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs" placeholder="Cuéntanos qué sucede en tu finca"></textarea>
+        <textarea id="complaint-description" required minlength="10" rows="4" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs" placeholder="Cuéntanos qué sucede en la finca"></textarea>
       </div>
       <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
         <button type="button" onclick="window.closeModal()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs rounded-xl">Cancelar</button>
@@ -1178,10 +1194,10 @@ window.openComplaintModal = function() {
 };
 
 window.openClientProductModal = function() {
-  if (state.currentRole !== 'cliente') return;
+  if (state.currentRole !== 'admin') return;
   const finca = state.activeFinca;
   if (!finca) {
-    window.showToast('No se encontró la finca asociada a tu cuenta.');
+    window.showToast('Selecciona una finca para indicar su producto principal.');
     return;
   }
   const cropNames = getFarmCropNames(finca.id);
@@ -1203,15 +1219,15 @@ window.openClientProductModal = function() {
       </div>
     </form>
   `;
-  openRegistrationModal('Producto principal de mi finca', 'sprout', bodyHTML);
+  openRegistrationModal('Producto principal de la finca', 'sprout', bodyHTML);
 };
 
 window.saveClientProductSubmit = function(event) {
   event.preventDefault();
-  if (state.currentRole !== 'cliente') return;
-  const finca = state.fincas.find(item => item.id === state.selectedFincaId && canClientAccessFinca(item.id));
+  if (state.currentRole !== 'admin') return;
+  const finca = state.fincas.find(item => item.id === state.selectedFincaId);
   if (!finca) {
-    window.showToast('No se encontró la finca asociada a tu cuenta.');
+    window.showToast('No se encontró la finca seleccionada.');
     return;
   }
   const product = event.currentTarget.elements.producto.value;
@@ -1229,16 +1245,17 @@ window.saveClientProductSubmit = function(event) {
 
 window.submitComplaint = function(event) {
   event.preventDefault();
-  if (state.currentRole !== 'cliente') return;
+  if (state.currentRole !== 'admin') return;
   if (!validateForm(event)) return;
-  const finca = state.activeFinca;
+  const selectedFincaInput = document.getElementById('complaint-finca-id');
+  const finca = state.activeFinca || (selectedFincaInput?.value ? state.fincas.find(item => item.id === selectedFincaInput.value) : null);
   if (!state.currentUser) return;
   state.quejas.unshift({
     id: 'queja-' + Date.now(),
     clienteId: state.currentUser.id,
     cliente: state.currentUser.nombre,
     fincaId: finca?.id || '',
-    fincaNombre: finca?.nombre || 'Sin finca asignada',
+    fincaNombre: finca?.nombre || 'Administración general',
     asunto: document.getElementById('complaint-subject').value.trim(),
     descripcion: document.getElementById('complaint-description').value.trim(),
     fecha: new Date().toLocaleString('es-CO', { dateStyle: 'short', timeStyle: 'short' }),
@@ -1252,7 +1269,6 @@ window.submitComplaint = function(event) {
 };
 
 window.updateComplaintStatus = function(complaintId, status) {
-  if (state.currentRole === 'cliente') return;
   const complaint = state.quejas.find(item => item.id === complaintId);
   if (!complaint) return;
   complaint.estado = status;
@@ -1267,11 +1283,6 @@ window.handleLogout = function() {
   updateUIState();
 };
 
-window.quickLogin = function(email) {
-  const res = state.login(email);
-  if (res.success) updateUIState();
-};
-
 window.closeModal = function() {
   const container = document.getElementById('modal-container');
   if (container) container.innerHTML = '';
@@ -1284,32 +1295,28 @@ function renderHeader() {
   const searchInput = document.getElementById('topbar-search-input');
 
   if (searchInput) {
-    const isClient = state.currentRole === 'cliente';
-    searchInput.placeholder = isClient
-      ? 'Buscar fincas, lotes, cultivos...'
-      : 'Buscar cultivos, sensores...';
+    const isTecnico = state.currentRole === 'tecnico';
+    searchInput.placeholder = isTecnico
+      ? 'Buscar cultivos, sensores...'
+      : 'Buscar fincas, lotes, cultivos...';
     searchInput.setAttribute('aria-label', searchInput.placeholder);
   }
 
   if (fincaSelect) {
-    const availableFincas = state.currentRole === 'cliente'
-      ? getVisibleFincas()
-      : state.fincas;
+    const availableFincas = state.fincas;
     if (availableFincas.length === 0) {
       fincaSelect.innerHTML = '<option value="">Sin fincas registradas</option>';
       fincaSelect.value = '';
       fincaSelect.disabled = true;
     } else {
       fincaSelect.disabled = false;
-      const allOption = state.currentRole === 'tecnico'
-        ? `<option value="all" ${state.selectedFincaId === 'all' ? 'selected' : ''}>Todas las fincas</option>`
-        : '';
+      const allOption = `<option value="all" ${state.selectedFincaId === 'all' ? 'selected' : ''}>Todas las fincas</option>`;
       fincaSelect.innerHTML = allOption + availableFincas.map(f => `
         <option value="${f.id}" ${f.id === state.selectedFincaId ? 'selected' : ''}>
           ${escapeHtml(f.nombre)}
         </option>
       `).join('');
-      fincaSelect.value = state.selectedFincaId || (state.currentRole === 'tecnico' ? 'all' : availableFincas[0].id);
+      fincaSelect.value = state.selectedFincaId || 'all';
     }
   }
 
@@ -1322,6 +1329,7 @@ function renderHeader() {
       .join('')
       .substring(0, 2)
       .toUpperCase();
+    const roleLabel = state.currentUser.rol === 'tecnico' ? 'Técnico' : 'Administrador';
 
     container.innerHTML = `
       <div class="flex items-center gap-3">
@@ -1332,7 +1340,7 @@ function renderHeader() {
           </div>
           <div class="hidden sm:block text-left">
             <p class="text-xs font-bold text-slate-900 leading-tight">${escapeHtml(state.currentUser.nombre)}</p>
-            <p class="text-[10px] text-slate-500 capitalize">${state.currentUser.rol}</p>
+            <p class="text-[10px] text-slate-500">${roleLabel}</p>
           </div>
           <button onclick="window.handleLogout()" title="Cerrar Sesión" class="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-rose-50 transition-colors ml-1">
             <i data-lucide="log-out" class="w-4 h-4"></i>
@@ -1342,8 +1350,9 @@ function renderHeader() {
     `;
   } else {
     container.innerHTML = `
-      <button onclick="window.quickLogin('cliente.paraiso@finca.com')" class="px-3 py-1.5 bg-[#1B794B] hover:bg-[#166534] text-white text-xs font-semibold rounded-xl shadow-xs transition-all">
-        Ingresar a AgroControl
+      <button onclick="window.handleGoogleSignIn()" class="px-3 py-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-xs font-semibold rounded-xl shadow-xs transition-all flex items-center gap-2">
+        <svg aria-hidden="true" viewBox="0 0 48 48" class="w-3.5 h-3.5"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.75 7.18l7.7 5.98c4.5-4.16 7.09-10.3 7.09-17.63z"/><path fill="#FBBC05" d="M10.53 28.59A14.4 14.4 0 0 1 9.75 24c0-1.59.27-3.13.76-4.59l-7.98-6.19A23.9 23.9 0 0 0 0 24c0 3.87.93 7.53 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.9-5.82l-7.7-5.98c-2.14 1.44-4.89 2.3-8.2 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
+        <span>Continuar con Google</span>
       </button>
     `;
   }
@@ -1356,25 +1365,28 @@ function initNavigation() {
   const navContainer = document.getElementById('sidebar-nav');
   if (!navContainer) return;
 
+  const isTecnico = state.currentRole === 'tecnico';
+  const isAdmin = state.currentRole === 'admin';
   const navItems = [
-    { id: 'dashboard', label: state.currentRole === 'tecnico' ? 'Panel técnico' : 'Resumen', icon: 'layout-dashboard' },
-    ...(state.currentRole === 'cliente'
+    { id: 'dashboard', label: isTecnico ? 'Panel técnico' : 'Panel Principal', icon: 'layout-dashboard' },
+    ...(!isTecnico
       ? [
-        { id: 'fincas', label: 'Mi finca', icon: 'home' },
-        { id: 'terrenos', label: 'Lotes', icon: 'map' },
+        { id: 'fincas', label: 'Fincas', icon: 'home' },
+        { id: 'terrenos', label: 'Terrenos y Lotes', icon: 'map' },
         { id: 'cultivos', label: 'Cultivos', icon: 'sprout' },
         { id: 'clima', label: 'Clima', icon: 'cloud-sun' },
         { id: 'alertas', label: 'Alertas', icon: 'bell', badge: getVisibleRecords(state.alertas).length },
         { id: 'actividades', label: 'Actividades', icon: 'calendar-check' },
         { id: 'produccion', label: 'Producción', icon: 'package' },
-        { id: 'quejas', label: 'Mis solicitudes', icon: 'message-square' }
+        { id: 'quejas', label: 'Quejas y Solicitudes', icon: 'message-square', badge: getVisibleRecords(state.quejas).filter(q => q.estado !== 'Resuelta').length },
+        { id: 'usuarios', label: 'Usuarios', icon: 'users', badge: state.users.filter(u => u.rol === 'tecnico').length }
       ]
       : [
         { id: 'cultivos', label: 'Cultivos', icon: 'sprout' },
         { id: 'sensores', label: 'Sensores', icon: 'cpu' },
         { id: 'actividades', label: 'Actividades', icon: 'calendar-check' },
         { id: 'produccion', label: 'Producción', icon: 'package' },
-        { id: 'quejas', label: 'Quejas de clientes', icon: 'message-square', badge: getVisibleRecords(state.quejas).filter(q => q.estado !== 'Resuelta').length }
+        { id: 'quejas', label: 'Solicitudes y reportes', icon: 'message-square', badge: getVisibleRecords(state.quejas).filter(q => q.estado !== 'Resuelta').length }
       ])
   ];
 
@@ -1467,6 +1479,9 @@ function renderCurrentView() {
     case 'produccion':
       main.innerHTML = renderProduccionView();
       break;
+    case 'usuarios':
+      main.innerHTML = renderUsuariosView();
+      break;
     default:
       main.innerHTML = renderDashboardView();
   }
@@ -1475,61 +1490,62 @@ function renderCurrentView() {
 }
 
 // ----------------------------------------------------
-// SCREEN 1: DASHBOARD GENERAL (Cliente y Técnico)
+// SCREEN 1: DASHBOARD GENERAL (Administrador y Técnico)
 // ----------------------------------------------------
 function renderDashboardView() {
   if (state.currentRole === 'tecnico') return renderTechnicianDashboardView();
-  return renderClientDashboardView();
+  return renderAdminDashboardView();
 }
 
-function renderClientDashboardView() {
+function renderAdminDashboardView() {
+  const visibleFincas = getVisibleFincas();
   const finca = state.activeFinca;
-  if (!finca) {
-    return `
-      <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-5">
-        <div class="space-y-1.5 max-w-xl">
-          <p class="text-xs font-semibold uppercase tracking-wider text-emerald-700">Portal del cliente</p>
-          <h1 class="text-2xl font-bold text-slate-900">Hola, ${escapeHtml(state.currentUser.nombre)}</h1>
-          <p class="text-sm text-slate-600">
-            Aún no tienes fincas asociadas a tu cuenta. Agrega tu primera finca para comenzar a consultar lotes y cultivos.
-          </p>
-        </div>
-        <button onclick="window.openNewFincaModal()" class="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-[#1B794B] hover:bg-[#166534] text-white text-xs font-semibold rounded-xl shadow-xs transition-colors shrink-0">
-          <i data-lucide="house-plus" class="w-4 h-4"></i>
-          <span>Agregar mi finca</span>
-        </button>
-      </section>
-    `;
-  }
-  const lots = state.getLotesForFinca(finca.id);
-  const cultivoCount = getRecordsForFinca(state.cultivos, finca.id).length;
-  const actividadesCount = getRecordsForFinca(state.actividades, finca.id).length;
-  const produccionCount = getRecordsForFinca(state.produccion, finca.id).length;
-  const myComplaints = state.quejas.filter(complaint => complaint.clienteId === state.currentUser.id);
+
+  const scopedFincas = finca ? [finca] : visibleFincas;
+  const totalArea = scopedFincas.reduce((sum, item) => sum + Number(item.areaTotal || 0), 0);
+  const lots = finca ? state.getLotesForFinca(finca.id) : getVisibleRecords(state.lotes);
+  const cultivos = getVisibleRecords(state.cultivos);
+  const actividades = getVisibleRecords(state.actividades);
+  const produccion = getVisibleRecords(state.produccion);
+  const alertas = getVisibleRecords(state.alertas);
+  const complaints = getVisibleRecords(state.quejas);
+  const openComplaints = complaints.filter(item => item.estado !== 'Resuelta').length;
+  const scopeLabel = finca ? `${escapeHtml(finca.nombre)} · ${escapeHtml(finca.ubicacion)}` : `Todas las fincas (${scopedFincas.length})`;
+  const activeUsersCount = state.users.filter(u => u.estado !== 'inactivo').length;
+
   return `
     <div class="space-y-5">
       <header class="bg-white rounded-2xl p-5 sm:p-7 border border-slate-200 shadow-sm">
-        <div>
-          <p class="text-xs font-semibold uppercase tracking-wider text-emerald-700">Portal del cliente</p>
-          <h1 class="text-2xl font-bold text-slate-900 mt-1">Hola, ${escapeHtml(state.currentUser.nombre)}</h1>
-          <p class="text-sm text-slate-600 mt-1">${escapeHtml(finca.nombre)} · ${escapeHtml(finca.ubicacion)}</p>
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-wider text-emerald-700">Panel de administración</p>
+            <h1 class="text-2xl font-bold text-slate-900 mt-1">Hola, ${escapeHtml(state.currentUser.nombre)}</h1>
+            <p class="text-sm text-slate-600 mt-1">${scopeLabel}</p>
+          </div>
+          <div class="text-left sm:text-right text-xs text-slate-500">
+            <p class="font-semibold text-slate-800">${totalArea} Ha administradas</p>
+            <p class="mt-0.5">${lots.length} lotes · ${alertas.length} alertas activas</p>
+          </div>
         </div>
       </header>
+
       <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         ${[
-          ['Área de la finca', `${finca.areaTotal} Ha`, 'land-plot', `${lots.length} lotes registrados`],
-          ['Cultivos activos', cultivoCount, 'sprout', `${escapeHtml(getFarmMainProduct(finca) || 'Sin producto principal')}`],
-          ['Actividades / Cosechas', actividadesCount + produccionCount, 'calendar-check', `${actividadesCount} ${actividadesCount === 1 ? 'actividad' : 'actividades'} · ${produccionCount} ${produccionCount === 1 ? 'cosecha' : 'cosechas'}`],
-          ['Solicitudes abiertas', myComplaints.filter(item => item.estado !== 'Resuelta').length, 'messages-square', `${myComplaints.length} ${myComplaints.length === 1 ? 'solicitud total' : 'solicitudes totales'}`]
+          [finca ? 'Área de la finca' : 'Fincas activas', finca ? `${finca.areaTotal} Ha` : scopedFincas.length, 'land-plot', finca ? `${lots.length} lotes registrados` : `${totalArea} Ha totales · ${lots.length} lotes`],
+          ['Cultivos activos', cultivos.length, 'sprout', finca ? escapeHtml(getFarmMainProduct(finca) || 'Sin producto principal') : `${scopedFincas.length} fincas monitoreadas`],
+          ['Actividades / Cosechas', actividades.length + produccion.length, 'calendar-check', `${actividades.length} ${actividades.length === 1 ? 'actividad' : 'actividades'} · ${produccion.length} ${produccion.length === 1 ? 'cosecha' : 'cosechas'}`],
+          ['Usuarios autorizados', state.users.length, 'users', `${activeUsersCount} activos · ${openComplaints} solicitudes abiertas`]
         ].map(([label, value, icon, detail]) => `
           <article class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
             <i data-lucide="${icon}" class="w-4 h-4 text-emerald-700"></i>
-            <p class="mt-3 text-xl font-bold text-slate-900">${value}</p>
+            <p class="mt-3 text-xl font-bold tabular-nums text-slate-900">${value}</p>
             <p class="text-[11px] font-medium text-slate-600">${label}</p>
             <p class="text-[10px] text-slate-400 mt-0.5 truncate">${detail}</p>
           </article>
         `).join('')}
       </div>
+
+      ${finca ? `
       <section class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <p class="text-xs font-semibold text-slate-500">Producto principal de la finca</p>
@@ -1539,35 +1555,38 @@ function renderClientDashboardView() {
           <i data-lucide="sprout" class="w-4 h-4"></i> Indicar producto
         </button>
       </section>
+      ` : ''}
+
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <section class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
-          <h2 class="font-bold text-slate-900 text-sm">Resumen de mi finca</h2>
+          <h2 class="font-bold text-slate-900 text-sm">${finca ? `Resumen de lotes · ${escapeHtml(finca.nombre)}` : 'Resumen de lotes por finca'}</h2>
           <div class="mt-4 space-y-3">
-            ${lots.map(lot => `
+            ${lots.slice(0, 5).map(lot => `
               <div class="flex items-center justify-between gap-3 border-b border-slate-100 pb-3">
                 <div class="min-w-0">
-                  <p class="text-xs font-semibold text-slate-800 truncate">${lot.identificador}</p>
-                  <p class="text-[11px] text-slate-500">${lot.cultivoNombre} · ${lot.area} Ha</p>
+                  <p class="text-xs font-semibold text-slate-800 truncate">${escapeHtml(lot.identificador)}</p>
+                  <p class="text-[11px] text-slate-500">${finca ? '' : `${escapeHtml(getFincaNombreForLote(lot))} · `}${escapeHtml(lot.cultivoNombre)} · ${lot.area} Ha</p>
                 </div>
                 <span class="text-xs font-semibold ${lot.humedadSuelo < 40 ? 'text-amber-700' : 'text-emerald-700'}">${lot.humedadSuelo}% humedad</span>
               </div>
-            `).join('')}
+            `).join('') || '<p class="text-xs text-slate-500">No hay lotes registrados.</p>'}
           </div>
         </section>
+
         <section class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
           <div>
-            <h2 class="font-bold text-slate-900 text-sm">Mis solicitudes</h2>
-            <p class="text-xs text-slate-500 mt-1">Consulta el avance de tus reportes al equipo técnico.</p>
+            <h2 class="font-bold text-slate-900 text-sm">Solicitudes y quejas recientes</h2>
+            <p class="text-xs text-slate-500 mt-1">Seguimiento administrativo de solicitudes y estado de atención.</p>
           </div>
-          ${myComplaints.length ? myComplaints.slice(0, 3).map(complaint => `
+          ${complaints.length ? complaints.slice(0, 4).map(complaint => `
             <div class="mt-4 border-t border-slate-100 pt-3">
               <div class="flex justify-between gap-2">
-                <p class="text-xs font-semibold text-slate-800">${complaint.asunto}</p>
-                <span class="shrink-0 text-[10px] font-bold text-emerald-800">${complaint.estado}</span>
+                <p class="text-xs font-semibold text-slate-800">${escapeHtml(complaint.asunto)}</p>
+                <span class="shrink-0 text-[10px] font-bold text-emerald-800">${escapeHtml(complaint.estado)}</span>
               </div>
-              <p class="text-[11px] text-slate-500 mt-1">${complaint.fecha}</p>
+              <p class="text-[11px] text-slate-500 mt-1">${escapeHtml(complaint.cliente)} · ${escapeHtml(complaint.fincaNombre || state.fincas.find(f => f.id === complaint.fincaId)?.nombre || 'Finca')} · ${escapeHtml(complaint.fecha)}</p>
             </div>
-          `).join('') : '<p class="text-xs text-slate-500 mt-4">Aún no tienes solicitudes. Si necesitas ayuda, crea una nueva.</p>'}
+          `).join('') : '<p class="text-xs text-slate-500 mt-4">Aún no hay solicitudes registradas.</p>'}
         </section>
       </div>
     </div>
@@ -1600,10 +1619,10 @@ function renderTechnicianDashboardView() {
         ${quejas.length ? quejas.slice(0, 3).map(complaint => `
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 py-3 border-t border-slate-100">
             <div>
-              <p class="text-xs font-semibold text-slate-900">${complaint.asunto}</p>
-              <p class="text-[11px] text-slate-500">${escapeHtml(complaint.cliente)} · ${complaint.fincaNombre || state.fincas.find(f => f.id === complaint.fincaId)?.nombre || 'Finca'}</p>
+              <p class="text-xs font-semibold text-slate-900">${escapeHtml(complaint.asunto)}</p>
+              <p class="text-[11px] text-slate-500">${escapeHtml(complaint.cliente)} · ${escapeHtml(complaint.fincaNombre || state.fincas.find(f => f.id === complaint.fincaId)?.nombre || 'Finca')}</p>
             </div>
-            <span class="text-[10px] font-bold text-slate-600">${complaint.estado}</span>
+            <span class="text-[10px] font-bold text-slate-600">${escapeHtml(complaint.estado)}</span>
           </div>
         `).join('') : '<p class="text-xs text-slate-500">No hay quejas registradas.</p>'}
       </section>
@@ -1612,18 +1631,16 @@ function renderTechnicianDashboardView() {
 }
 
 function renderQuejasView() {
-  const isClient = state.currentRole === 'cliente';
-  const complaints = isClient
-    ? state.quejas.filter(complaint => complaint.clienteId === state.currentUser.id)
-    : getVisibleRecords(state.quejas);
+  const isAdmin = state.currentRole === 'admin';
+  const complaints = getVisibleRecords(state.quejas);
   return `
     <div class="space-y-5">
       <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 class="text-2xl font-bold text-slate-900">${isClient ? 'Mis solicitudes de soporte' : 'Quejas de clientes'}</h1>
-          <p class="text-xs text-slate-500 mt-1">${isClient ? 'Consulta el estado de tus solicitudes.' : 'Atiende y actualiza las solicitudes recibidas desde las fincas.'}</p>
+          <h1 class="text-2xl font-bold text-slate-900">${isAdmin ? 'Quejas y Solicitudes' : 'Solicitudes y reportes'}</h1>
+          <p class="text-xs text-slate-500 mt-1">Atiende y actualiza las solicitudes registradas en las fincas.</p>
         </div>
-        ${isClient ? `<button onclick="window.openComplaintModal()" class="inline-flex justify-center items-center gap-2 px-4 py-2 bg-[#1B794B] text-white text-xs font-semibold rounded-xl"><i data-lucide="plus" class="w-4 h-4"></i>Nueva solicitud</button>` : ''}
+        ${isAdmin ? `<button onclick="window.openComplaintModal()" class="inline-flex justify-center items-center gap-2 px-4 py-2 bg-[#1B794B] hover:bg-[#166534] text-white text-xs font-semibold rounded-xl whitespace-nowrap"><i data-lucide="plus" class="w-4 h-4"></i>Nueva solicitud</button>` : ''}
       </header>
       <div class="space-y-3">
         ${complaints.length ? complaints.map(complaint => `
@@ -1631,13 +1648,13 @@ function renderQuejasView() {
             <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
               <div class="min-w-0">
                 <div class="flex flex-wrap items-center gap-2">
-                  <h2 class="font-bold text-sm text-slate-900">${complaint.asunto}</h2>
-                  <span class="rounded-full px-2 py-1 text-[10px] font-bold ${complaint.estado === 'Resuelta' ? 'bg-emerald-100 text-emerald-800' : complaint.estado === 'En revisión' ? 'bg-indigo-100 text-indigo-800' : 'bg-amber-100 text-amber-800'}">${complaint.estado}</span>
+                  <h2 class="font-bold text-sm text-slate-900">${escapeHtml(complaint.asunto)}</h2>
+                  <span class="rounded-full px-2 py-1 text-[10px] font-bold ${complaint.estado === 'Resuelta' ? 'bg-emerald-100 text-emerald-800' : complaint.estado === 'En revisión' ? 'bg-indigo-100 text-indigo-800' : 'bg-amber-100 text-amber-800'}">${escapeHtml(complaint.estado)}</span>
                 </div>
-                <p class="text-xs text-slate-600 mt-2">${complaint.descripcion}</p>
-                <p class="text-[11px] text-slate-500 mt-3">${escapeHtml(complaint.cliente)} · ${state.fincas.find(f => f.id === complaint.fincaId)?.nombre || 'Finca'} · ${complaint.fecha}</p>
+                <p class="text-xs text-slate-600 mt-2">${escapeHtml(complaint.descripcion)}</p>
+                <p class="text-[11px] text-slate-500 mt-3">${escapeHtml(complaint.cliente)} · ${escapeHtml(complaint.fincaNombre || state.fincas.find(f => f.id === complaint.fincaId)?.nombre || 'Finca')} · ${escapeHtml(complaint.fecha)}</p>
               </div>
-              ${!isClient && complaint.estado !== 'Resuelta' ? `
+              ${complaint.estado !== 'Resuelta' ? `
                 <div class="flex gap-2 shrink-0">
                   ${complaint.estado === 'Pendiente' ? `<button onclick="window.updateComplaintStatus('${complaint.id}', 'En revisión')" class="px-3 py-2 rounded-lg bg-indigo-50 text-indigo-700 text-[11px] font-semibold">Tomar caso</button>` : ''}
                   <button onclick="window.updateComplaintStatus('${complaint.id}', 'Resuelta')" class="px-3 py-2 rounded-lg bg-emerald-50 text-emerald-700 text-[11px] font-semibold">Resolver</button>
@@ -1645,7 +1662,7 @@ function renderQuejasView() {
               ` : ''}
             </div>
           </article>
-        `).join('') : `<div class="bg-white rounded-2xl border border-slate-200 p-8 text-center"><i data-lucide="inbox" class="w-8 h-8 text-slate-300 mx-auto"></i><p class="text-sm font-semibold text-slate-700 mt-3">${isClient ? 'Aún no tienes solicitudes' : 'No hay quejas pendientes'}</p><p class="text-xs text-slate-500 mt-1">${isClient ? 'Crea una solicitud si necesitas ayuda con tu finca.' : 'Cuando un cliente reporte un problema, aparecerá aquí.'}</p></div>`}
+        `).join('') : `<div class="bg-white rounded-2xl border border-slate-200 p-8 text-center"><i data-lucide="inbox" class="w-8 h-8 text-slate-300 mx-auto"></i><p class="text-sm font-semibold text-slate-700 mt-3">No hay solicitudes pendientes</p><p class="text-xs text-slate-500 mt-1">Cuando se reporte una solicitud en las fincas, aparecerá aquí.</p></div>`}
       </div>
     </div>
   `;
@@ -1656,8 +1673,13 @@ function renderQuejasView() {
 // ----------------------------------------------------
 function renderFincasView() {
   const isTarjetas = state.fincasViewMode === 'tarjetas';
-  const fincas = getVisibleFincas();
-  const isClient = state.currentRole === 'cliente';
+  const baseFincas = getVisibleFincas();
+  const ubicaciones = [...new Set(baseFincas.map(f => f.ubicacion).filter(Boolean))];
+  const fincas = baseFincas.filter(f =>
+    (!state.fincaUbicacionFilter || f.ubicacion === state.fincaUbicacionFilter) &&
+    (!state.fincaEstadoFilter || f.estado === state.fincaEstadoFilter)
+  );
+  const hasFilter = Boolean(state.fincaUbicacionFilter || state.fincaEstadoFilter);
 
   return `
     <div class="space-y-5">
@@ -1666,47 +1688,34 @@ function renderFincasView() {
         <div>
           <h1 class="text-2xl font-bold tracking-tight text-slate-900">Mis Fincas</h1>
           <p class="text-xs text-slate-500 mt-0.5">
-            ${isClient ? 'Consulta y administra la información de tus fincas.' : 'Administra y consulta la información general de tus fincas.'}
+            Administra y consulta la información general de las fincas registradas.
           </p>
         </div>
 
-        ${state.currentRole === 'cliente' ? `<button onclick="window.openNewFincaModal()" class="px-4 py-2 bg-[#1B794B] hover:bg-[#166534] text-white text-xs font-semibold rounded-xl shadow-xs transition-all flex items-center gap-2 self-start sm:self-auto">
-          <i data-lucide="house-plus" class="w-4 h-4"></i>
-          <span>Agregar finca</span>
-        </button>` : `<button onclick="window.openNewFincaModal()" class="px-4 py-2 bg-[#1B794B] hover:bg-[#166534] text-white text-xs font-semibold rounded-xl shadow-xs transition-all flex items-center gap-2 self-start sm:self-auto">
+        <button onclick="window.openNewFincaModal()" class="px-4 py-2 bg-[#1B794B] hover:bg-[#166534] text-white text-xs font-semibold rounded-xl shadow-xs transition-all flex items-center gap-2 self-start sm:self-auto">
           <i data-lucide="plus" class="w-4 h-4"></i>
           <span>Registrar nueva finca</span>
-        </button>`}
+        </button>
       </div>
 
-      <!-- Filters & View Switcher Bar (Page 3) -->
+      <!-- Filters & View Switcher Bar -->
       <div class="bg-white p-3 rounded-2xl border border-slate-200/80 shadow-2xs flex flex-wrap items-center justify-between gap-3 text-xs">
-        ${isClient ? `<span class="text-xs font-semibold text-emerald-700">${fincas.length} ${fincas.length === 1 ? 'finca registrada' : 'fincas registradas'}</span>` : `<div class="flex flex-wrap items-center gap-2">
-          <select class="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-700 font-medium focus:outline-none">
-            <option>Ubicación (Todas)</option>
-            <option>Valle del Cauca</option>
-            <option>Santander</option>
-            <option>Antioquia</option>
-            <option>Tolima</option>
+        <div class="flex flex-wrap items-center gap-2">
+          <select onchange="window.setFincaFilter('ubicacion', this.value)" aria-label="Filtrar fincas por ubicación" class="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-700 font-medium focus:outline-none">
+            <option value="">Ubicación (Todas)</option>
+            ${ubicaciones.map(u => `<option value="${escapeHtml(u)}" ${state.fincaUbicacionFilter === u ? 'selected' : ''}>${escapeHtml(u)}</option>`).join('')}
           </select>
 
-          <select class="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-700 font-medium focus:outline-none">
-            <option>Estado (Todos)</option>
-            <option>Saludable</option>
-            <option>Monitoreo</option>
-            <option>Alerta</option>
+          <select onchange="window.setFincaFilter('estado', this.value)" aria-label="Filtrar fincas por estado" class="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-700 font-medium focus:outline-none">
+            <option value="">Estado (Todos)</option>
+            <option value="Saludable" ${state.fincaEstadoFilter === 'Saludable' ? 'selected' : ''}>Saludable</option>
+            <option value="Monitoreo" ${state.fincaEstadoFilter === 'Monitoreo' ? 'selected' : ''}>Monitoreo</option>
+            <option value="Alerta" ${state.fincaEstadoFilter === 'Alerta' ? 'selected' : ''}>Alerta</option>
           </select>
 
-          <select class="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-700 font-medium focus:outline-none hidden md:inline-block">
-            <option>Número de cultivos</option>
-          </select>
-
-          <select class="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-700 font-medium focus:outline-none hidden md:inline-block">
-            <option>24 sensores</option>
-          </select>
-
-          <span class="inline-flex items-center gap-1 px-2.5 py-1 bg-emerald-50 text-emerald-700 rounded-xl text-[11px] font-semibold">Saludable</span>
-        </div>`}
+          ${hasFilter ? `<button type="button" onclick="window.setFincaFilter('reset', '')" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-xl transition-colors">Limpiar</button>` : ''}
+          <span class="text-xs font-semibold text-emerald-700 ml-1">${fincas.length} ${fincas.length === 1 ? 'finca' : 'fincas'}</span>
+        </div>
 
         <!-- View Switcher Toggle -->
         <div class="flex items-center gap-1 bg-slate-100 p-1 rounded-xl">
@@ -1726,13 +1735,10 @@ function renderFincasView() {
             <i data-lucide="home" class="w-6 h-6"></i>
           </div>
           <div class="space-y-1 max-w-md mx-auto">
-            <h2 class="text-base font-bold text-slate-900">Aún no tienes fincas registradas</h2>
-            <p class="text-xs text-slate-500">Agrega tu primera finca para visualizar su área, cultivos y monitoreo desde tu cuenta.</p>
+            <h2 class="text-base font-bold text-slate-900">${hasFilter ? 'No hay fincas con esos filtros' : 'Aún no tienes fincas registradas'}</h2>
+            <p class="text-xs text-slate-500">${hasFilter ? 'Prueba limpiando los filtros para ver todas las fincas.' : 'Registra una finca para visualizar su área, lotes y cultivos.'}</p>
           </div>
-          <button onclick="window.openNewFincaModal()" class="inline-flex items-center justify-center gap-2 px-4 py-2 bg-[#1B794B] hover:bg-[#166534] text-white text-xs font-semibold rounded-xl shadow-xs transition-colors">
-            <i data-lucide="house-plus" class="w-4 h-4"></i>
-            <span>Agregar mi finca</span>
-          </button>
+          ${hasFilter ? `<button onclick="window.setFincaFilter('reset', '')" class="inline-flex items-center justify-center gap-2 px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl">Limpiar filtros</button>` : `<button onclick="window.openNewFincaModal()" class="inline-flex items-center justify-center gap-2 px-4 py-2 bg-[#1B794B] hover:bg-[#166534] text-white text-xs font-semibold rounded-xl shadow-xs transition-colors"><i data-lucide="house-plus" class="w-4 h-4"></i><span>Registrar nueva finca</span></button>`}
         </div>
       ` : isTarjetas ? `
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
@@ -1743,10 +1749,10 @@ function renderFincasView() {
               : f.estado.includes('Monitoreo')
                 ? 'bg-amber-50 text-amber-700 border-amber-200'
                 : 'bg-rose-50 text-rose-700 border-rose-200';
+            const farmCultivosCount = getRecordsForFinca(state.cultivos, f.id).length;
 
             return `
               <div class="bg-white rounded-2xl border ${isSelected ? 'border-emerald-600 ring-2 ring-emerald-600/20' : 'border-slate-200/80'} overflow-hidden shadow-2xs flex flex-col justify-between transition-all hover:shadow-md">
-                <!-- Farm Photo / Landscape -->
                 <div class="relative h-40 bg-gradient-to-br from-[#123625] via-[#1a4a34] to-[#0d2a1c] overflow-hidden">
                   <img
                     src="${f.imagen}"
@@ -1756,7 +1762,7 @@ function renderFincasView() {
                     onerror="this.onerror=null; this.src='/images/finca_palmas.jpg';"
                   />
                   <span class="absolute top-3 right-3 text-[10px] font-bold px-2 py-0.5 rounded-full border ${statusClass}">
-                    ${f.estado}
+                    ${escapeHtml(f.estado)}
                   </span>
                   ${isSelected ? `
                     <span class="absolute bottom-2 left-2 bg-[#1B794B] text-white text-[10px] font-bold px-2 py-0.5 rounded-lg shadow-sm">
@@ -1765,13 +1771,12 @@ function renderFincasView() {
                   ` : ''}
                 </div>
 
-                <!-- Farm Details -->
                 <div class="p-4 space-y-3 flex-1 flex flex-col justify-between">
                   <div>
                     <h3 class="font-bold text-slate-900 text-sm">${escapeHtml(f.nombre)}</h3>
                     <p class="text-xs text-slate-500 mt-0.5">${escapeHtml(f.ubicacion)}</p>
                     <p class="text-xs font-medium text-slate-700 mt-2">Área: <strong>${f.areaTotal} hectáreas</strong></p>
-                    <p class="text-[11px] text-slate-500 mt-0.5">${isClient ? `${getRecordsForFinca(state.cultivos, f.id).length} cultivos activos` : `${f.cultivosActivos} cultivos activos · ${f.sensoresActivos} sensores`}</p>
+                    <p class="text-[11px] text-slate-500 mt-0.5">${farmCultivosCount} ${farmCultivosCount === 1 ? 'cultivo activo' : 'cultivos activos'}</p>
                     <p class="text-[11px] text-slate-500 mt-1">Producto principal: <strong class="text-slate-700">${escapeHtml(getFarmMainProduct(f) || 'No indicado')}</strong></p>
                   </div>
 
@@ -1779,7 +1784,7 @@ function renderFincasView() {
                     <button onclick="window.handleFincaChange('${f.id}')" class="text-xs font-semibold text-emerald-700 hover:text-emerald-800 transition-colors">
                       ${isSelected ? 'Seleccionada' : 'Seleccionar finca'}
                     </button>
-                    <button onclick="window.openFincaDetailModal('${f.id}')" class="p-2 text-slate-500 hover:text-emerald-700 hover:bg-emerald-50 rounded-lg transition-colors cursor-pointer" title="Ver información técnica y lotes de ${escapeHtml(f.nombre)}" aria-label="Ver detalles de ${escapeHtml(f.nombre)}">
+                    <button onclick="window.openFincaDetailModal('${f.id}')" class="p-2 text-slate-500 hover:text-emerald-700 hover:bg-emerald-50 rounded-lg transition-colors cursor-pointer" title="Ver información de ${escapeHtml(f.nombre)}" aria-label="Ver detalles de ${escapeHtml(f.nombre)}">
                       <i data-lucide="eye" class="w-4 h-4"></i>
                     </button>
                   </div>
@@ -1798,7 +1803,7 @@ function renderFincasView() {
                 <th class="p-3.5">Ubicación</th>
                 <th class="p-3.5">Área Total</th>
                 <th class="p-3.5">Cultivos</th>
-                ${isClient ? '<th class="p-3.5">Producto principal</th>' : '<th class="p-3.5">Sensores</th>'}
+                <th class="p-3.5">Producto principal</th>
                 <th class="p-3.5">Estado</th>
                 <th class="p-3.5 text-right">Acción</th>
               </tr>
@@ -1808,19 +1813,19 @@ function renderFincasView() {
                 <tr class="hover:bg-slate-50/80 transition-colors">
                   <td class="p-3.5 font-bold text-slate-900">${escapeHtml(f.nombre)}</td>
                   <td class="p-3.5 text-slate-600">${escapeHtml(f.ubicacion)}</td>
-                  <td class="p-3.5 font-mono">${f.areaTotal} Ha</td>
-                  <td class="p-3.5 font-mono">${isClient ? getRecordsForFinca(state.cultivos, f.id).length : f.cultivosActivos}</td>
-                  ${isClient ? `<td class="p-3.5">${escapeHtml(getFarmMainProduct(f) || 'No indicado')}</td>` : `<td class="p-3.5 font-mono">${f.sensoresActivos}</td>`}
+                  <td class="p-3.5 font-mono tabular-nums">${f.areaTotal} Ha</td>
+                  <td class="p-3.5 font-mono tabular-nums">${getRecordsForFinca(state.cultivos, f.id).length}</td>
+                  <td class="p-3.5 text-slate-600">${escapeHtml(getFarmMainProduct(f) || 'No indicado')}</td>
                   <td class="p-3.5">
                     <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${f.estado.includes('Saludable') ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}">
-                      ${f.estado}
+                      ${escapeHtml(f.estado)}
                     </span>
                   </td>
                   <td class="p-3.5 text-right space-x-1">
                     <button onclick="window.openFincaDetailModal('${f.id}')" class="p-2 text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-lg transition-colors" title="Ver detalles" aria-label="Ver detalles de ${escapeHtml(f.nombre)}">
                       <i data-lucide="eye" class="w-4 h-4"></i>
                     </button>
-                    <button onclick="window.handleFincaChange('${f.id}')" class="p-2 ${f.id === state.selectedFincaId ? 'text-emerald-700 bg-emerald-50' : 'text-slate-600 bg-slate-100 hover:bg-slate-200'} rounded-lg transition-colors" title="${f.id === state.selectedFincaId ? 'Finca activa' : 'Seleccionar finca'}" aria-label="${f.id === state.selectedFincaId ? 'Finca activa' : `Seleccionar ${f.nombre}`}">
+                    <button onclick="window.handleFincaChange('${f.id}')" class="p-2 ${f.id === state.selectedFincaId ? 'text-emerald-700 bg-emerald-50' : 'text-slate-600 bg-slate-100 hover:bg-slate-200'} rounded-lg transition-colors" title="${f.id === state.selectedFincaId ? 'Finca activa' : 'Seleccionar finca'}" aria-label="${f.id === state.selectedFincaId ? 'Finca activa' : `Seleccionar ${escapeHtml(f.nombre)}`}">
                       <i data-lucide="${f.id === state.selectedFincaId ? 'check' : 'check-circle'}" class="w-4 h-4"></i>
                     </button>
                   </td>
@@ -1840,7 +1845,8 @@ function renderFincasView() {
 // SCREEN 3: TERRENOS Y LOTES (Mockup Page 4)
 // ----------------------------------------------------
 function renderTerrenosView() {
-  const currentFinca = state.activeFinca;
+  const visibleFincas = getVisibleFincas();
+  const currentFinca = state.activeFinca || visibleFincas[0] || null;
   if (!currentFinca) {
     return `
       <div class="bg-white rounded-2xl border border-slate-200/80 shadow-2xs p-8 text-center space-y-4">
@@ -1849,11 +1855,11 @@ function renderTerrenosView() {
         </div>
         <div class="space-y-1 max-w-md mx-auto">
           <h1 class="text-lg font-bold text-slate-900">Agrega una finca para ver tus lotes</h1>
-          <p class="text-xs text-slate-500">Cuando registres tu finca, podrás visualizar su mapa y la información de cada lote.</p>
+          <p class="text-xs text-slate-500">Cuando registres una finca, podrás visualizar su mapa y la información de cada lote.</p>
         </div>
         <button onclick="window.openNewFincaModal()" class="inline-flex items-center justify-center gap-2 px-4 py-2 bg-[#1B794B] hover:bg-[#166534] text-white text-xs font-semibold rounded-xl shadow-xs transition-colors">
           <i data-lucide="house-plus" class="w-4 h-4"></i>
-          <span>Agregar mi finca</span>
+          <span>Registrar nueva finca</span>
         </button>
       </div>
     `;
@@ -1873,46 +1879,49 @@ function renderTerrenosView() {
     }
   }
 
-  // Get distinct crop names for this finca's lots
   const lotCrops = Array.from(new Set(fincaLotes.map(l => l.cultivoNombre))).filter(Boolean);
-
-  // Find related cultivo if any for the "Ver en detalle" button
-  const visibleCultivos = getVisibleRecords(state.cultivos);
+  const fincaCultivos = getRecordsForFinca(state.cultivos, currentFinca.id);
   const relatedCultivo = selectedLote
-    ? (visibleCultivos.find(c => c.loteId === selectedLote.id) || visibleCultivos[0])
-    : visibleCultivos[0];
+    ? (fincaCultivos.find(c => c.loteId === selectedLote.id) || fincaCultivos[0])
+    : fincaCultivos[0];
 
   return `
     <div class="space-y-5">
       <!-- Header with Active Farm details -->
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <div class="flex items-center gap-2">
+          <div class="flex flex-wrap items-center gap-2">
             <h1 class="text-2xl font-bold tracking-tight text-slate-900">Terrenos y Lotes</h1>
             <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
-              ${currentFinca.nombre}
+              ${escapeHtml(currentFinca.nombre)}
             </span>
           </div>
           <p class="text-xs text-slate-500 mt-0.5">
-            Visualiza y administra la delimitación satelital de lotes para <strong class="text-slate-700">${currentFinca.nombre}</strong> (${currentFinca.ubicacion} · ${currentFinca.areaTotal} Ha · ${fincaLotes.length} lotes).
+            Visualiza y administra la delimitación satelital de lotes para <strong class="text-slate-700">${escapeHtml(currentFinca.nombre)}</strong> (${escapeHtml(currentFinca.ubicacion)} · ${currentFinca.areaTotal} Ha · ${fincaLotes.length} lotes).
           </p>
         </div>
 
-        ${state.currentRole === 'cliente' ? '' : `<button onclick="window.openNewLoteModal()" class="px-4 py-2 bg-[#1B794B] hover:bg-[#166534] text-white text-xs font-semibold rounded-xl shadow-xs transition-all flex items-center gap-2 self-start sm:self-auto">
+        <button onclick="window.openNewLoteModal('${currentFinca.id}')" class="px-4 py-2 bg-[#1B794B] hover:bg-[#166534] text-white text-xs font-semibold rounded-xl shadow-xs transition-all flex items-center gap-2 self-start sm:self-auto">
           <i data-lucide="plus" class="w-4 h-4"></i>
           <span>Registrar nuevo lote</span>
-        </button>`}
+        </button>
       </div>
 
-      <!-- Filters & View Switcher Bar (Page 4) -->
+      <!-- Filters & View Switcher Bar -->
       <div class="bg-white p-3 rounded-2xl border border-slate-200/80 shadow-2xs flex flex-wrap items-center justify-between gap-3 text-xs">
         <div class="flex flex-wrap items-center gap-2">
+          ${visibleFincas.length > 1 ? `
+            <select onchange="window.handleFincaChange(this.value)" aria-label="Cambiar finca en mapa" class="px-3 py-1.5 bg-emerald-50 border border-emerald-200 rounded-xl text-emerald-900 font-semibold focus:outline-none">
+              ${visibleFincas.map(f => `<option value="${f.id}" ${f.id === currentFinca.id ? 'selected' : ''}>${escapeHtml(f.nombre)}</option>`).join('')}
+            </select>
+          ` : ''}
+
           <!-- Dynamic Lot Selector -->
           <select onchange="if(this.value) window.selectLote(this.value)" class="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-700 font-medium focus:outline-none">
-            <option value="">Lotes (${fincaLotes.length} en ${currentFinca.nombre})</option>
+            <option value="">Lotes (${fincaLotes.length} en ${escapeHtml(currentFinca.nombre)})</option>
             ${fincaLotes.map(l => `
               <option value="${l.id}" ${l.id === selectedLote?.id ? 'selected' : ''}>
-                ${l.identificador} · ${l.cultivoNombre}
+                ${escapeHtml(l.identificador)} · ${escapeHtml(l.cultivoNombre)}
               </option>
             `).join('')}
           </select>
@@ -1929,15 +1938,9 @@ function renderTerrenosView() {
           <select id="lote-cultivo-filter" onchange="window.setLoteFilters(document.getElementById('lote-estado-filter').value, this.value)" class="w-full sm:w-auto px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-700 font-medium focus:outline-none">
             <option value="" ${!state.loteCultivoFilter ? 'selected' : ''}>Cultivo (Todos)</option>
             ${lotCrops.map(crop => `
-              <option value="${crop}" ${state.loteCultivoFilter === crop ? 'selected' : ''}>${crop}</option>
+              <option value="${escapeHtml(crop)}" ${state.loteCultivoFilter === crop ? 'selected' : ''}>${escapeHtml(crop)}</option>
             `).join('')}
           </select>
-
-          <!-- Farm indicator badge -->
-          <div class="hidden sm:flex items-center gap-1.5 px-3 py-1 bg-emerald-50 text-emerald-800 rounded-xl border border-emerald-200/70 font-semibold text-[11px]">
-            <i data-lucide="map-pin" class="w-3.5 h-3.5 text-emerald-600"></i>
-            <span>${currentFinca.nombre}</span>
-          </div>
         </div>
 
         <div class="flex items-center gap-1 bg-slate-100 p-1 rounded-xl">
@@ -1963,10 +1966,9 @@ function renderTerrenosView() {
                 <th class="p-3.5">Cultivo Sembrado</th>
                 <th class="p-3.5">Área (Ha)</th>
                 <th class="p-3.5">Humedad Suelo</th>
-                ${state.currentRole === 'cliente' ? '' : '<th class="p-3.5">Sensores IoT</th>'}
                 <th class="p-3.5">Tipo de Suelo</th>
                 <th class="p-3.5">Estado</th>
-                <th class="p-3.5 text-right">${state.currentRole === 'cliente' ? 'Detalle' : 'Acciones'}</th>
+                <th class="p-3.5 text-right">Acciones</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-slate-100">
@@ -1975,18 +1977,17 @@ function renderTerrenosView() {
                 return `
                   <tr class="hover:bg-slate-50/80 transition-colors ${isSel ? 'bg-emerald-50/40' : ''}">
                     <td class="p-3.5">
-                      <div class="font-bold text-slate-900">${l.identificador}</div>
-                      <div class="text-[10px] text-slate-400">Actualizado: ${l.ultimaActualizacion}</div>
+                      <div class="font-bold text-slate-900">${escapeHtml(l.identificador)}</div>
+                      <div class="text-[10px] text-slate-400">Actualizado: ${escapeHtml(l.ultimaActualizacion)}</div>
                     </td>
-                    <td class="p-3.5 font-medium text-slate-700">${l.cultivoNombre}</td>
-                    <td class="p-3.5 font-mono">${l.area} Ha</td>
+                    <td class="p-3.5 font-medium text-slate-700">${escapeHtml(l.cultivoNombre)}</td>
+                    <td class="p-3.5 font-mono tabular-nums">${l.area} Ha</td>
                     <td class="p-3.5">
-                      <span class="font-mono font-bold ${l.humedadSuelo < 40 ? 'text-amber-600' : 'text-emerald-600'}">
+                      <span class="font-mono font-bold tabular-nums ${l.humedadSuelo < 40 ? 'text-amber-600' : 'text-emerald-600'}">
                         ${l.humedadSuelo}%
                       </span>
                     </td>
-                    ${state.currentRole === 'cliente' ? '' : `<td class="p-3.5 font-mono">${l.sensoresCount} activos</td>`}
-                    <td class="p-3.5 text-slate-600">${l.tipoSuelo}</td>
+                    <td class="p-3.5 text-slate-600">${escapeHtml(l.tipoSuelo)}</td>
                     <td class="p-3.5">
                       <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${
                         l.estado === 'Saludable'
@@ -1995,16 +1996,16 @@ function renderTerrenosView() {
                             ? 'bg-rose-50 text-rose-700 border border-rose-200'
                             : 'bg-amber-50 text-amber-700 border border-amber-200'
                       }">
-                        ${l.estado}
+                        ${escapeHtml(l.estado)}
                       </span>
                     </td>
                     <td class="p-3.5 text-right space-x-1">
-                      <button onclick="window.selectLote('${l.id}'); window.setLotesViewMode('mapa');" class="p-2 text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-lg transition-colors" title="Ver en mapa" aria-label="Ver ${l.identificador} en el mapa">
+                      <button onclick="window.selectLote('${l.id}'); window.setLotesViewMode('mapa');" class="p-2 text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-lg transition-colors" title="Ver en mapa" aria-label="Ver ${escapeHtml(l.identificador)} en el mapa">
                         <i data-lucide="map" class="w-4 h-4"></i>
                       </button>
-                      ${state.currentRole === 'cliente' ? '' : `<button onclick="window.openProgramarRiegoModal('${l.identificador}')" class="p-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg transition-colors" title="Programar riego" aria-label="Programar riego para ${l.identificador}">
+                      <button onclick="window.openProgramarRiegoModal('${escapeHtml(l.identificador)}', '${currentFinca.id}')" class="p-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg transition-colors" title="Programar riego" aria-label="Programar riego para ${escapeHtml(l.identificador)}">
                         <i data-lucide="droplets" class="w-4 h-4"></i>
-                      </button>`}
+                      </button>
                     </td>
                   </tr>
                 `;
@@ -2016,29 +2017,25 @@ function renderTerrenosView() {
       ` : `
         <!-- Main Layout: Map Canvas (Left) + Selected Lot Drawer (Right) -->
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <!-- Interactive Satellite Drone Map Canvas (Page 4) -->
           <div class="lg:col-span-2 bg-[#0D2E20] rounded-2xl overflow-hidden relative shadow-md min-h-[460px] flex flex-col justify-between border border-[#184832]">
-            <!-- Satellite Aerial Background Image of Active Finca with fallback -->
             <div class="absolute inset-0 bg-gradient-to-br from-[#0e2c1c] via-[#143e29] to-[#0a1e14]">
               <img
                 src="${currentFinca.imagen || '/images/finca_aerial_map.jpg'}"
-                alt="Mapa satelital de lotes de ${currentFinca.nombre}"
+                alt="Mapa satelital de lotes de ${escapeHtml(currentFinca.nombre)}"
                 class="w-full h-full object-cover opacity-85 transition-opacity duration-300"
                 onerror="this.onerror=null; this.src='/images/finca_aerial_map.jpg';"
               />
             </div>
 
-            <!-- Top Overlay Badge identifying active Finca on the map -->
             <div class="relative z-20 p-4 flex items-center justify-between pointer-events-none">
               <div class="bg-black/60 backdrop-blur-md px-3 py-1.5 rounded-xl border border-white/20 text-white flex items-center gap-2 text-xs shadow-md">
                 <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-                <span class="font-bold">${currentFinca.nombre}</span>
+                <span class="font-bold">${escapeHtml(currentFinca.nombre)}</span>
                 <span class="text-white/60">·</span>
                 <span class="text-white/80">${visibleLotes.length} lotes mapeados</span>
               </div>
             </div>
 
-            <!-- SVG Interactive Lot Polygons dynamically rendered for active Finca -->
             <svg class="absolute inset-0 w-full h-full cursor-pointer z-10" viewBox="0 0 800 500" preserveAspectRatio="none">
               ${visibleLotes.map(lote => {
                 const isSel = lote.id === selectedLote?.id;
@@ -2066,15 +2063,13 @@ function renderTerrenosView() {
                     onclick="window.selectLote('${lote.id}')"
                     class="hover:opacity-95 transition-all"
                   >
-                    <title>${lote.identificador} - ${lote.cultivoNombre} (${lote.estado})</title>
+                    <title>${escapeHtml(lote.identificador)} - ${escapeHtml(lote.cultivoNombre)} (${escapeHtml(lote.estado)})</title>
                   </polygon>
                 `;
               }).join('')}
             </svg>
 
-            <!-- Lot Overlay Floating Chips (Matching Page 4 labels dynamically) -->
             <div class="relative z-20 p-4 flex flex-col justify-between h-full pointer-events-none">
-              <!-- Interactive Floating Tags -->
               <div class="space-y-2 pointer-events-auto">
                 ${visibleLotes.map(lote => {
                   const isSel = lote.id === selectedLote?.id;
@@ -2098,17 +2093,16 @@ function renderTerrenosView() {
                     >
                       <span class="font-bold text-slate-900 block leading-tight flex items-center gap-1.5">
                         <span class="w-2 h-2 rounded-full ${dotColor}"></span>
-                        ${lote.identificador}
+                        ${escapeHtml(lote.identificador)}
                       </span>
                       <span class="text-[10px] text-slate-600 block mt-0.5">
-                        ${lote.cultivoNombre} · ${lote.area} ha · ${lote.estado} · Humedad ${lote.humedadSuelo}%
+                        ${escapeHtml(lote.cultivoNombre)} · ${lote.area} ha · ${escapeHtml(lote.estado)} · Humedad ${lote.humedadSuelo}%
                       </span>
                     </div>
                   `;
                 }).join('')}
               </div>
 
-              <!-- Map Legend (Page 4 bottom left) -->
               <div class="mt-auto bg-slate-900/85 backdrop-blur-md p-3 rounded-xl border border-slate-700/80 w-max text-xs space-y-1.5 pointer-events-auto">
                 <div class="flex items-center gap-2">
                   <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
@@ -2126,13 +2120,12 @@ function renderTerrenosView() {
             </div>
           </div>
 
-          <!-- Right Side Drawer / Lot Detail Panel (Page 4) -->
           <div class="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-2xs space-y-5 flex flex-col justify-between">
             <div class="space-y-4">
               <div class="flex items-center justify-between border-b border-slate-100 pb-3">
                 <div>
                   <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Detalle del Lote</span>
-                  <h3 class="text-xl font-bold text-slate-900">${selectedLote ? selectedLote.identificador : 'Sin lote'}</h3>
+                  <h3 class="text-xl font-bold text-slate-900">${selectedLote ? escapeHtml(selectedLote.identificador) : 'Sin lote'}</h3>
                 </div>
                 ${selectedLote ? `
                   <span class="text-xs font-bold px-2.5 py-1 rounded-full ${
@@ -2142,7 +2135,7 @@ function renderTerrenosView() {
                         ? 'bg-rose-50 text-rose-700 border border-rose-200'
                         : 'bg-amber-50 text-amber-700 border border-amber-200'
                   }">
-                    ${selectedLote.estado}
+                    ${escapeHtml(selectedLote.estado)}
                   </span>
                 ` : ''}
               </div>
@@ -2151,12 +2144,12 @@ function renderTerrenosView() {
                 <div class="space-y-2.5 text-xs">
                   <div class="flex justify-between py-1.5 border-b border-slate-100">
                     <span class="text-slate-500">Finca:</span>
-                    <span class="font-bold text-slate-900">${currentFinca.nombre}</span>
+                    <span class="font-bold text-slate-900">${escapeHtml(currentFinca.nombre)}</span>
                   </div>
 
                   <div class="flex justify-between py-1.5 border-b border-slate-100">
                     <span class="text-slate-500">Cultivo:</span>
-                    <span class="font-bold text-slate-900">${selectedLote.cultivoNombre}</span>
+                    <span class="font-bold text-slate-900">${escapeHtml(selectedLote.cultivoNombre)}</span>
                   </div>
 
                   <div class="flex justify-between py-1.5 border-b border-slate-100">
@@ -2172,7 +2165,7 @@ function renderTerrenosView() {
                         : selectedLote.estado.includes('Alerta') || selectedLote.estado === 'Crítico'
                           ? 'text-rose-700'
                           : 'text-amber-700'
-                    }">${selectedLote.estado}</span>
+                    }">${escapeHtml(selectedLote.estado)}</span>
                   </div>
 
                   <div class="flex justify-between py-1.5 border-b border-slate-100">
@@ -2180,26 +2173,19 @@ function renderTerrenosView() {
                     <span class="font-bold font-mono ${selectedLote.humedadSuelo < 40 ? 'text-amber-600' : 'text-emerald-600'}">${selectedLote.humedadSuelo}%</span>
                   </div>
 
-                  ${state.currentRole === 'cliente' ? '' : `
-                  <div class="flex justify-between py-1.5 border-b border-slate-100">
-                    <span class="text-slate-500">Sensores conectados:</span>
-                    <span class="font-bold text-slate-900 font-mono">${selectedLote.sensoresCount}</span>
-                  </div>
-                  `}
-
                   <div class="flex justify-between py-1.5 border-b border-slate-100">
                     <span class="text-slate-500">Tipo de suelo:</span>
-                    <span class="font-bold text-slate-900">${selectedLote.tipoSuelo}</span>
+                    <span class="font-bold text-slate-900">${escapeHtml(selectedLote.tipoSuelo)}</span>
                   </div>
 
                   <div class="flex justify-between py-1.5 text-slate-400 text-[11px]">
                     <span>Última actualización:</span>
-                    <span>${selectedLote.ultimaActualizacion}</span>
+                    <span>${escapeHtml(selectedLote.ultimaActualizacion)}</span>
                   </div>
 
                   ${selectedLote.notas ? `
                     <div class="p-2.5 bg-slate-50 rounded-xl border border-slate-200/70 text-[11px] text-slate-600">
-                      <strong>Observaciones:</strong> ${selectedLote.notas}
+                      <strong>Observaciones:</strong> ${escapeHtml(selectedLote.notas)}
                     </div>
                   ` : ''}
                 </div>
@@ -2208,17 +2194,16 @@ function renderTerrenosView() {
               `}
             </div>
 
-            <!-- Action Buttons (Page 4: Ver en detalle & Programar riego) -->
             <div class="space-y-2 pt-4 border-t border-slate-100">
               ${relatedCultivo ? `<button onclick="window.switchView('ficha_cultivo', '${relatedCultivo.id}')" class="w-full py-2.5 bg-[#1B794B] hover:bg-[#166534] text-white font-semibold text-xs rounded-xl shadow-xs transition-all flex items-center justify-center gap-1.5">
                 <i data-lucide="eye" class="w-4 h-4"></i>
                 <span>Ver en detalle</span>
               </button>` : ''}
 
-              ${state.currentRole === 'cliente' ? '' : `<button onclick="window.openProgramarRiegoModal('${selectedLote ? selectedLote.identificador : ''}')" class="w-full py-2.5 bg-slate-50 hover:bg-slate-100 text-slate-700 font-semibold text-xs rounded-xl border border-slate-200 transition-all flex items-center justify-center gap-1.5">
+              ${selectedLote ? `<button onclick="window.openProgramarRiegoModal('${escapeHtml(selectedLote.identificador)}', '${currentFinca.id}')" class="w-full py-2.5 bg-slate-50 hover:bg-slate-100 text-slate-700 font-semibold text-xs rounded-xl border border-slate-200 transition-all flex items-center justify-center gap-1.5">
                 <i data-lucide="droplets" class="w-4 h-4 text-emerald-600"></i>
                 <span>Programar riego</span>
-              </button>`}
+              </button>` : ''}
             </div>
           </div>
         </div>
@@ -2232,20 +2217,17 @@ function renderTerrenosView() {
 // ----------------------------------------------------
 function renderCultivosView() {
   const baseCultivos = getVisibleRecords(state.cultivos);
-  const isClient = state.currentRole === 'cliente';
   const availableLotes = getFilterableLotesForTechnician();
   const cropNames = [...new Set(baseCultivos.map(c => c.nombre).filter(Boolean))];
   const cropTypes = [...new Set(baseCultivos.map(c => c.tipoCultivo).filter(Boolean))];
   const cropStages = [...new Set(baseCultivos.map(c => c.etapaCrecimiento).filter(Boolean))];
 
-  const cultivos = isClient
-    ? baseCultivos
-    : baseCultivos.filter(c =>
-      (!state.cultivoNameFilter || c.nombre === state.cultivoNameFilter) &&
-      (!state.cultivoLoteFilter || doesRecordMatchLote(c, state.cultivoLoteFilter)) &&
-      (!state.cultivoTipoFilter || c.tipoCultivo === state.cultivoTipoFilter) &&
-      (!state.cultivoEtapaFilter || c.etapaCrecimiento === state.cultivoEtapaFilter)
-    );
+  const cultivos = baseCultivos.filter(c =>
+    (!state.cultivoNameFilter || c.nombre === state.cultivoNameFilter) &&
+    (!state.cultivoLoteFilter || doesRecordMatchLote(c, state.cultivoLoteFilter)) &&
+    (!state.cultivoTipoFilter || c.tipoCultivo === state.cultivoTipoFilter) &&
+    (!state.cultivoEtapaFilter || c.etapaCrecimiento === state.cultivoEtapaFilter)
+  );
   const hasActiveFilter = Boolean(state.cultivoNameFilter || state.cultivoLoteFilter || state.cultivoTipoFilter || state.cultivoEtapaFilter);
 
   return `
@@ -2255,18 +2237,17 @@ function renderCultivosView() {
         <div>
           <h1 class="text-2xl font-bold tracking-tight text-slate-900">Cultivos</h1>
           <p class="text-xs text-slate-500 mt-0.5">
-            Administra y supervisa el estado de tus cultivos.
+            Administra y supervisa el estado de los cultivos.
           </p>
         </div>
 
-        ${isClient ? '' : `<button onclick="window.openNewCultivoModal()" class="px-4 py-2 bg-[#1B794B] hover:bg-[#166534] text-white text-xs font-semibold rounded-xl shadow-xs transition-all flex items-center gap-2 self-start sm:self-auto">
+        <button onclick="window.openNewCultivoModal()" class="px-4 py-2 bg-[#1B794B] hover:bg-[#166534] text-white text-xs font-semibold rounded-xl shadow-xs transition-all flex items-center gap-2 self-start sm:self-auto">
           <i data-lucide="plus" class="w-4 h-4"></i>
           <span>Registrar cultivo</span>
-        </button>`}
+        </button>
       </div>
 
-      ${isClient ? '' : `
-      <!-- Filters Toolbar (Page 5) -->
+      <!-- Filters Toolbar -->
       <div class="bg-white p-3 rounded-2xl border border-slate-200/80 shadow-2xs flex flex-wrap items-center justify-between gap-3 text-xs">
         <div class="flex flex-wrap items-center gap-2">
           <select onchange="window.setCultivoFilter('nombre', this.value)" aria-label="Filtrar por cultivo" class="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-700 font-medium focus:outline-none">
@@ -2295,7 +2276,6 @@ function renderCultivosView() {
           ${hasActiveFilter ? `<button type="button" onclick="window.setCultivoFilter('reset', '')" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-xl transition-colors">Limpiar</button>` : ''}
         </div>
       </div>
-      `}
 
       <!-- Main Layout: Table (Left) + Comparative Bar Graphic (Right - Page 5) -->
       <div class="grid grid-cols-1 lg:grid-cols-4 gap-6">
@@ -2345,12 +2325,12 @@ function renderCultivosView() {
                       <td class="p-3.5 font-mono text-slate-600">${c.fechaCosechaEstimada}</td>
                       <td class="p-3.5 text-right">
                         <div class="flex items-center justify-end gap-1.5">
-                          <button onclick="window.switchView('ficha_cultivo', '${c.id}')" class="p-1 text-emerald-700 hover:bg-emerald-50 rounded-lg transition-colors" title="Ver ficha de cultivo" aria-label="Ver ficha de ${c.nombre}">
+                          <button onclick="window.switchView('ficha_cultivo', '${c.id}')" class="p-1 text-emerald-700 hover:bg-emerald-50 rounded-lg transition-colors" title="Ver ficha de cultivo" aria-label="Ver ficha de ${escapeHtml(c.nombre)}">
                             <i data-lucide="eye" class="w-4 h-4"></i>
                           </button>
-                          ${isClient ? '' : `<button onclick="window.editCultivoModal('${c.id}')" class="p-1 text-slate-400 hover:text-indigo-600 rounded-lg" title="Editar Cultivo (RF-019)">
+                          <button onclick="window.editCultivoModal('${c.id}')" class="p-1 text-slate-400 hover:text-indigo-600 rounded-lg" title="Editar Cultivo (RF-019)">
                             <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
-                          </button>`}
+                          </button>
                         </div>
                       </td>
                     </tr>
@@ -2403,7 +2383,7 @@ function renderFichaCultivoView() {
   }
   const cultivoLote = state.lotes.find(item => item.id === c.loteId);
   const fincaNombre = getFincaNombreForLote(cultivoLote) || c.fincaNombre;
-  const isClient = state.currentRole === 'cliente';
+  const isTecnico = state.currentRole === 'tecnico';
   const actividades = getVisibleRecords(state.actividades).filter(item =>
     item.cultivoId === c.id || item.loteId === c.loteId || item.loteId === c.loteNombre
   );
@@ -2437,12 +2417,12 @@ function renderFichaCultivoView() {
             <span>Volver a lista</span>
           </button>
 
-          ${isClient ? '' : `<button onclick="window.editCultivoModal('${c.id}')" class="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs rounded-xl transition-all flex items-center gap-1.5">
+          <button onclick="window.editCultivoModal('${c.id}')" class="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs rounded-xl transition-all flex items-center gap-1.5">
             <i data-lucide="edit-3" class="w-4 h-4"></i>
             <span>Editar</span>
-          </button>`}
+          </button>
 
-          ${isClient ? `<button onclick="window.openNewActividadModal('${c.id}')" class="px-4 py-2 bg-[#1B794B] hover:bg-[#166534] text-white font-semibold text-xs rounded-xl shadow-xs transition-all flex items-center gap-1.5">
+          ${!isTecnico ? `<button onclick="window.openNewActividadModal('${c.id}')" class="px-4 py-2 bg-[#1B794B] hover:bg-[#166534] text-white font-semibold text-xs rounded-xl shadow-xs transition-all flex items-center gap-1.5">
             <i data-lucide="plus" class="w-4 h-4"></i>
             <span>Registrar actividad</span>
           </button>` : ''}
@@ -2660,12 +2640,11 @@ function renderClimaView() {
 
 function renderAlertasView() {
   const alertas = getVisibleRecords(state.alertas);
-  const isClient = state.currentRole === 'cliente';
   return `
     <div class="space-y-5">
       <div>
         <h1 class="text-2xl font-bold tracking-tight text-slate-900">Centro de Alertas</h1>
-        <p class="text-xs text-slate-500 mt-0.5">Notificaciones críticas y recomendaciones técnicas generadas por los sensores.</p>
+        <p class="text-xs text-slate-500 mt-0.5">Notificaciones críticas y recomendaciones técnicas registradas en las fincas.</p>
       </div>
 
       <div class="space-y-3">
@@ -2675,18 +2654,18 @@ function renderAlertasView() {
               <span class="w-3 h-3 rounded-full mt-1.5 ${a.severidad === 'Advertencia' ? 'bg-amber-500' : 'bg-emerald-500'}"></span>
               <div>
                 <div class="flex items-center gap-2">
-                  <h3 class="font-bold text-slate-900 text-sm">${a.titulo}</h3>
+                  <h3 class="font-bold text-slate-900 text-sm">${escapeHtml(a.titulo)}</h3>
                   <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${a.severidad === 'Advertencia' ? 'bg-amber-50 text-amber-800' : 'bg-emerald-50 text-emerald-800'}">
-                    ${a.severidad}
+                    ${escapeHtml(a.severidad)}
                   </span>
                 </div>
-                <p class="text-xs text-slate-600 mt-1">${a.detalle}</p>
-                <p class="text-[11px] text-slate-400 mt-2 font-mono">Ubicación: ${a.lote} · Registrado: ${a.fecha}</p>
+                <p class="text-xs text-slate-600 mt-1">${escapeHtml(a.detalle)}</p>
+                <p class="text-[11px] text-slate-400 mt-2 font-mono">Ubicación: ${escapeHtml(a.lote)} · Registrado: ${escapeHtml(a.fecha)}</p>
               </div>
             </div>
-            ${isClient ? '' : `<button onclick="window.resolverAlerta('${a.id}')" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs rounded-xl whitespace-nowrap">
+            <button onclick="window.resolverAlerta('${a.id}')" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs rounded-xl whitespace-nowrap">
               Marcar Atendida
-            </button>`}
+            </button>
           </div>
         `).join('') : '<p class="rounded-xl border border-slate-200 bg-white p-5 text-xs text-slate-500">No hay alertas para esta finca.</p>'}
       </div>
@@ -2696,11 +2675,9 @@ function renderAlertasView() {
 
 function renderActividadesView() {
   const baseActividades = getVisibleRecords(state.actividades);
-  const isClient = state.currentRole === 'cliente';
-  const availableLotes = isClient ? [] : getFilterableLotesForTechnician();
-  const actividades = isClient
-    ? baseActividades
-    : baseActividades.filter(a => doesRecordMatchLote(a, state.tecnicoLoteFilter));
+  const isTecnico = state.currentRole === 'tecnico';
+  const availableLotes = getFilterableLotesForTechnician();
+  const actividades = baseActividades.filter(a => doesRecordMatchLote(a, state.tecnicoLoteFilter));
   return `
     <div class="space-y-5">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -2709,14 +2686,14 @@ function renderActividadesView() {
           <p class="text-xs text-slate-500 mt-0.5">Registro cronológico de riego, fertilización, podas y labores fitosanitarias.</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
-          ${isClient ? '' : `<select onchange="window.setTecnicoLoteFilter(this.value)" aria-label="Filtrar actividades por lote" class="w-full sm:w-auto max-w-xs px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs text-slate-700 font-medium focus:outline-none">
+          <select onchange="window.setTecnicoLoteFilter(this.value)" aria-label="Filtrar actividades por lote" class="w-full sm:w-auto max-w-xs px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs text-slate-700 font-medium focus:outline-none">
             <option value="">Todos los lotes</option>
             ${availableLotes.map(l => {
               const fincaTag = state.selectedFincaId === 'all' ? ` (${getFincaNombreForLote(l)})` : '';
               return `<option value="${l.id}" ${state.tecnicoLoteFilter === l.id ? 'selected' : ''}>${escapeHtml(l.identificador + fincaTag)}</option>`;
             }).join('')}
-          </select>`}
-          ${isClient ? `<button onclick="window.openNewActividadModal()" class="px-4 py-2 bg-[#1B794B] hover:bg-[#166534] text-white text-xs font-semibold rounded-xl shadow-xs transition-all flex items-center gap-2">
+          </select>
+          ${!isTecnico ? `<button onclick="window.openNewActividadModal()" class="px-4 py-2 bg-[#1B794B] hover:bg-[#166534] text-white text-xs font-semibold rounded-xl shadow-xs transition-all flex items-center gap-2">
             <i data-lucide="plus" class="w-4 h-4"></i>
             <span>Registrar Actividad</span>
           </button>` : ''}
@@ -2761,11 +2738,8 @@ function renderActividadesView() {
 
 function renderProduccionView() {
   const baseProduccion = getVisibleRecords(state.produccion);
-  const isClient = state.currentRole === 'cliente';
-  const availableLotes = isClient ? [] : getFilterableLotesForTechnician();
-  const produccion = isClient
-    ? baseProduccion
-    : baseProduccion.filter(p => doesRecordMatchLote(p, state.tecnicoLoteFilter));
+  const availableLotes = getFilterableLotesForTechnician();
+  const produccion = baseProduccion.filter(p => doesRecordMatchLote(p, state.tecnicoLoteFilter));
   return `
     <div class="space-y-5">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -2778,14 +2752,13 @@ function renderProduccionView() {
             <i data-lucide="download" class="w-4 h-4 text-emerald-700"></i>
             <span>Exportar CSV</span>
           </button>
-          ${isClient ? '' : `<button type="button" onclick="window.openNewProduccionModal()" class="px-4 py-2 bg-[#1B794B] hover:bg-[#166534] text-white text-xs font-semibold rounded-xl shadow-xs transition-all flex items-center gap-2 whitespace-nowrap">
+          <button type="button" onclick="window.openNewProduccionModal()" class="px-4 py-2 bg-[#1B794B] hover:bg-[#166534] text-white text-xs font-semibold rounded-xl shadow-xs transition-all flex items-center gap-2 whitespace-nowrap">
             <i data-lucide="plus" class="w-4 h-4"></i>
             <span>Registrar Cosecha</span>
-          </button>`}
+          </button>
         </div>
       </div>
 
-      ${isClient ? '' : `
       <div class="bg-white p-3 rounded-2xl border border-slate-200/80 shadow-2xs flex flex-wrap items-center gap-2 text-xs">
         <select onchange="window.setTecnicoLoteFilter(this.value)" aria-label="Filtrar producción por lote" class="w-full sm:w-auto max-w-xs px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-700 font-medium focus:outline-none">
           <option value="">Todos los lotes</option>
@@ -2796,7 +2769,6 @@ function renderProduccionView() {
         </select>
         ${state.tecnicoLoteFilter ? `<button type="button" onclick="window.setTecnicoLoteFilter('')" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-xl transition-colors">Limpiar</button>` : ''}
       </div>
-      `}
 
       <div class="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">
         <div class="overflow-x-auto">
@@ -2809,27 +2781,159 @@ function renderProduccionView() {
               <th class="p-3.5">Rendimiento</th>
               <th class="p-3.5">Calidad</th>
               <th class="p-3.5">Comprador Destino</th>
-              ${isClient ? '' : '<th class="p-3.5 text-right">Acción (RF-034)</th>'}
+              <th class="p-3.5 text-right">Acción (RF-034)</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-100">
             ${produccion.length ? produccion.map(p => `
               <tr class="hover:bg-slate-50/70 transition-colors">
-                <td class="p-3.5 font-mono text-slate-500">${p.fechaCosecha}</td>
+                <td class="p-3.5 font-mono text-slate-500">${escapeHtml(p.fechaCosecha)}</td>
                 <td class="p-3.5 font-bold text-slate-900">${escapeHtml(getLotDisplayLabel(p.loteId))}</td>
-                <td class="p-3.5 font-mono font-bold text-emerald-700">${p.cantidad} ${p.unidadMedida}</td>
-                <td class="p-3.5 font-mono text-slate-700">${p.rendimientoHa ? p.rendimientoHa.toFixed(1) : '—'} Kg/Ha</td>
-                <td class="p-3.5 text-slate-600">${p.calidad}</td>
-                <td class="p-3.5 text-slate-600">${p.compradorDestino}</td>
-                ${isClient ? '' : `<td class="p-3.5 text-right">
-                  <button onclick="window.editProduccionModal('${p.id}')" class="p-2 bg-slate-100 hover:bg-slate-200 text-emerald-800 rounded-lg transition-colors" title="Actualizar producción" aria-label="Actualizar producción de ${p.loteId}">
+                <td class="p-3.5 font-mono font-bold text-emerald-700 tabular-nums">${p.cantidad} ${escapeHtml(p.unidadMedida)}</td>
+                <td class="p-3.5 font-mono text-slate-700 tabular-nums">${p.rendimientoHa ? p.rendimientoHa.toFixed(1) : '—'} Kg/Ha</td>
+                <td class="p-3.5 text-slate-600">${escapeHtml(p.calidad)}</td>
+                <td class="p-3.5 text-slate-600">${escapeHtml(p.compradorDestino)}</td>
+                <td class="p-3.5 text-right">
+                  <button onclick="window.editProduccionModal('${p.id}')" class="p-2 bg-slate-100 hover:bg-slate-200 text-emerald-800 rounded-lg transition-colors" title="Actualizar producción" aria-label="Actualizar producción de ${escapeHtml(p.loteId)}">
                     <i data-lucide="edit-3" class="w-4 h-4 text-emerald-600"></i>
                   </button>
-                </td>`}
+                </td>
               </tr>
-            `).join('') : `<tr><td colspan="${isClient ? 6 : 7}" class="p-5 text-center text-slate-500">No hay cosechas registradas para el filtro seleccionado.</td></tr>`}
+            `).join('') : `<tr><td colspan="7" class="p-5 text-center text-slate-500">No hay cosechas registradas para el filtro seleccionado.</td></tr>`}
           </tbody>
         </table>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderUsuariosView() {
+  if (state.currentRole !== 'admin') return '';
+  const allTecnicos = state.users.filter(user => user.rol === 'tecnico');
+  const searchQuery = (state.userSearchFilter || '').trim().toLowerCase();
+  const filteredUsers = allTecnicos.filter(user => {
+    const matchesSearch = !searchQuery ||
+      `${user.nombre} ${user.correo} ${user.documento || ''} ${user.telefono || ''}`.toLowerCase().includes(searchQuery);
+    const userStatus = user.estado === 'inactivo' ? 'inactivo' : 'activo';
+    const matchesStatus = !state.userEstadoFilter || userStatus === state.userEstadoFilter;
+    return matchesSearch && matchesStatus;
+  });
+
+  const totalTecnicos = allTecnicos.length;
+  const activeTecnicos = allTecnicos.filter(u => u.estado !== 'inactivo').length;
+  const inactiveTecnicos = totalTecnicos - activeTecnicos;
+  const hasFilter = Boolean(state.userSearchFilter || state.userEstadoFilter);
+
+  return `
+    <div class="space-y-5">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="min-w-0">
+          <h1 class="text-2xl font-bold tracking-tight text-slate-900">Gestión de Usuarios (Técnicos)</h1>
+          <p class="text-xs text-slate-500 mt-0.5">Autoriza correos de Google exclusivamente para el equipo de técnicos y controla su acceso privado a la plataforma.</p>
+        </div>
+        <button type="button" onclick="window.openUserModal()" class="px-4 py-2 bg-[#1B794B] hover:bg-[#166534] text-white text-xs font-semibold rounded-xl shadow-xs transition-all flex items-center gap-2 self-start sm:self-auto whitespace-nowrap">
+          <i data-lucide="user-plus" class="w-4 h-4"></i>
+          <span>Agregar técnico</span>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
+        <article class="bg-white rounded-2xl p-4 border border-slate-200 shadow-2xs">
+          <p class="text-[11px] font-medium text-slate-500">Total técnicos</p>
+          <p class="text-2xl font-bold tabular-nums text-slate-900 mt-1">${totalTecnicos}</p>
+          <p class="text-[10px] text-slate-400 mt-0.5">Registrados en plataforma</p>
+        </article>
+        <article class="bg-white rounded-2xl p-4 border border-slate-200 shadow-2xs">
+          <p class="text-[11px] font-medium text-slate-500">Técnicos activos</p>
+          <p class="text-2xl font-bold tabular-nums text-emerald-700 mt-1">${activeTecnicos}</p>
+          <p class="text-[10px] text-slate-400 mt-0.5">Habilitados para ingresar con Google</p>
+        </article>
+        <article class="bg-white rounded-2xl p-4 border border-slate-200 shadow-2xs">
+          <p class="text-[11px] font-medium text-slate-500">Técnicos inactivos</p>
+          <p class="text-2xl font-bold tabular-nums text-rose-600 mt-1">${inactiveTecnicos}</p>
+          <p class="text-[10px] text-slate-400 mt-0.5">Acceso bloqueado temporalmente</p>
+        </article>
+      </div>
+
+      <div class="bg-white p-3 rounded-2xl border border-slate-200/80 shadow-2xs flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div class="flex flex-wrap items-center gap-2 flex-1 min-w-[240px]">
+          <div class="relative flex-1 min-w-[200px] max-w-xs">
+            <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            <input
+              type="text"
+              value="${escapeHtml(state.userSearchFilter)}"
+              oninput="window.setUserFilter('search', this.value)"
+              placeholder="Buscar técnico por nombre, correo o documento..."
+              aria-label="Buscar técnicos"
+              class="w-full pl-8 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-700 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+            />
+          </div>
+
+          <select onchange="window.setUserFilter('estado', this.value)" aria-label="Filtrar técnicos por estado" class="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-700 font-medium focus:outline-none">
+            <option value="">Estado (Todos)</option>
+            <option value="activo" ${state.userEstadoFilter === 'activo' ? 'selected' : ''}>Activo</option>
+            <option value="inactivo" ${state.userEstadoFilter === 'inactivo' ? 'selected' : ''}>Inactivo</option>
+          </select>
+
+          ${hasFilter ? `<button type="button" onclick="window.setUserFilter('reset', '')" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-xl transition-colors">Limpiar</button>` : ''}
+        </div>
+        <span class="text-xs font-semibold text-slate-600 tabular-nums">${filteredUsers.length} ${filteredUsers.length === 1 ? 'técnico' : 'técnicos'}</span>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full min-w-[700px] text-left text-xs">
+            <thead class="bg-slate-50 text-slate-600 font-semibold border-b border-slate-200">
+              <tr>
+                <th class="p-3.5">Técnico</th>
+                <th class="p-3.5">Documento / Teléfono</th>
+                <th class="p-3.5">Rol</th>
+                <th class="p-3.5">Estado</th>
+                <th class="p-3.5 text-right">Acciones</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+              ${filteredUsers.length ? filteredUsers.map(u => {
+                const isActive = u.estado !== 'inactivo';
+                return `
+                  <tr class="hover:bg-slate-50/80 transition-colors">
+                    <td class="p-3.5">
+                      <div class="flex items-center gap-2">
+                        <span class="font-bold text-slate-900">${escapeHtml(u.nombre)}</span>
+                      </div>
+                      <div class="text-[11px] text-slate-500 mt-0.5">${escapeHtml(u.correo)}</div>
+                    </td>
+                    <td class="p-3.5 font-mono text-slate-600 tabular-nums">
+                      <div>${escapeHtml(u.documento || '—')}</div>
+                      <div class="text-[11px] text-slate-400">${escapeHtml(u.telefono || 'Sin teléfono')}</div>
+                    </td>
+                    <td class="p-3.5">
+                      <span class="text-[10px] font-bold px-2.5 py-0.5 rounded-md border bg-indigo-50 text-indigo-800 border-indigo-200">
+                        Técnico
+                      </span>
+                    </td>
+                    <td class="p-3.5">
+                      <span class="text-[10px] font-bold px-2 py-0.5 rounded-md ${isActive ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}">
+                        ${isActive ? 'Activo' : 'Inactivo'}
+                      </span>
+                    </td>
+                    <td class="p-3.5 text-right space-x-1 whitespace-nowrap">
+                      <button type="button" onclick="window.openUserModal('${u.id}')" class="p-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg transition-colors" title="Editar técnico" aria-label="Editar a ${escapeHtml(u.nombre)}">
+                        <i data-lucide="edit-3" class="w-4 h-4 text-emerald-700"></i>
+                      </button>
+                      <button type="button" onclick="window.toggleUserStatus('${u.id}')" class="p-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg transition-colors" title="${isActive ? 'Desactivar técnico' : 'Activar técnico'}" aria-label="${isActive ? 'Desactivar' : 'Activar'} a ${escapeHtml(u.nombre)}">
+                        <i data-lucide="${isActive ? 'user-x' : 'user-check'}" class="w-4 h-4 ${isActive ? 'text-amber-600' : 'text-emerald-700'}"></i>
+                      </button>
+                      <button type="button" onclick="window.deleteUser('${u.id}')" class="p-2 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded-lg transition-colors" title="Eliminar técnico" aria-label="Eliminar a ${escapeHtml(u.nombre)}">
+                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                      </button>
+                    </td>
+                  </tr>
+                `;
+              }).join('') : '<tr><td colspan="5" class="p-6 text-center text-slate-500">No hay técnicos que coincidan con los filtros seleccionados.</td></tr>'}
+            </tbody>
+          </table>
         </div>
       </div>
     </div>
@@ -2839,169 +2943,81 @@ function renderProduccionView() {
 
 
 // ----------------------------------------------------
-// LOGIN SCREEN (Mockup Page 2)
+// PRIVATE ACCESS SCREEN & GOOGLE SIGN-IN EMULATOR
 // ----------------------------------------------------
-function renderLoginScreen(mode = 'login') {
+const googleEmulatorState = {
+  activeTab: 'accounts', // 'accounts' | 'other' | 'consent'
+  selectedEmail: '',
+  errorMessage: ''
+};
+
+function renderLoginScreen() {
   const container = document.getElementById('login-container');
   if (!container) return;
-  const isRegistration = mode === 'register';
+
+  const activeMembersCount = state.users.filter(u => u.estado !== 'inactivo').length;
 
   container.innerHTML = `
     <div class="w-full max-w-4xl bg-white rounded-3xl shadow-xl border border-slate-200/80 overflow-hidden grid grid-cols-1 md:grid-cols-2 min-h-[520px]">
-      <!-- Left Column: Form -->
+      <!-- Left Column: Private Google-Only Access -->
       <div class="p-8 sm:p-10 flex flex-col justify-between space-y-6">
-        <div>
+        <div class="space-y-6">
           <!-- Logo Header -->
-          <div class="flex items-center gap-2 mb-6">
-            <div class="w-8 h-8 rounded-xl bg-emerald-500/20 border border-emerald-400/30 flex items-center justify-center text-emerald-600">
-              <i data-lucide="sprout" class="w-5 h-5"></i>
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <div class="w-8 h-8 rounded-xl bg-emerald-500/20 border border-emerald-400/30 flex items-center justify-center text-emerald-600">
+                <i data-lucide="sprout" class="w-5 h-5"></i>
+              </div>
+              <span class="font-bold text-lg text-slate-900 tracking-tight">AgroControl</span>
             </div>
-            <span class="font-bold text-lg text-slate-900 tracking-tight">AgroControl</span>
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 border border-slate-200 text-[11px] font-semibold">
+              <i data-lucide="lock" class="w-3.5 h-3.5 text-emerald-700"></i>
+              <span>Acceso Privado</span>
+            </span>
           </div>
 
-          <div class="space-y-1">
-            <h2 class="text-2xl font-bold tracking-tight text-slate-900">${isRegistration ? 'Crea tu cuenta' : 'Bienvenido a AgroControl'}</h2>
+          <div class="space-y-2">
+            <h2 class="text-2xl font-bold tracking-tight text-slate-900">Portal Privado AgroControl</h2>
             <p class="text-xs text-slate-500 leading-relaxed">
-                ${isRegistration ? 'Usa cualquier correo válido y crea una contraseña segura. Tu información se guarda en esta página.' : 'Accede con tu correo y contraseña, continúa con Google o usa un perfil rápido.'}
+              Esta plataforma es privada y de acceso restringido. No existe registro público ni inicio de sesión con contraseña; únicamente pueden ingresar personas autorizadas mediante su cuenta de Google.
+            </p>
+          </div>
+
+          <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2.5">
+            <div class="flex items-center gap-2 text-xs font-semibold text-slate-800">
+              <i data-lucide="shield-check" class="w-4 h-4 text-emerald-700 shrink-0"></i>
+              <span>Acceso exclusivo por lista autorizada</span>
+            </div>
+            <p class="text-[11px] text-slate-600 leading-relaxed">
+              Solo ${activeMembersCount} ${activeMembersCount === 1 ? 'cuenta habilitada tiene' : 'cuentas habilitadas tienen'} permiso activo para ingresar según su rol asignado (Administrador o Técnico).
             </p>
           </div>
         </div>
 
-        <form novalidate onsubmit="window.${isRegistration ? 'handleRegistrationFormSubmit' : 'handleLoginFormSubmit'}(event)" class="space-y-4">
-          ${isRegistration ? `
-          <div>
-            <label for="register-name" class="block text-xs font-semibold text-slate-700 mb-1">Nombre completo</label>
-            <div class="relative">
-              <i data-lucide="user-round" class="w-4 h-4 text-slate-400 absolute inset-y-0 left-3 my-auto pointer-events-none"></i>
-              <input type="text" id="register-name" autocomplete="name" required class="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600 transition-all" placeholder="Tu nombre" />
-            </div>
-          </div>
-          ` : ''}
-          <div>
-            <label for="${isRegistration ? 'register-email' : 'login-email'}" class="block text-xs font-semibold text-slate-700 mb-1">Correo electrónico</label>
-            <div class="relative">
-              <i data-lucide="mail" class="w-4 h-4 text-slate-400 absolute inset-y-0 left-3 my-auto pointer-events-none"></i>
-              <input
-                type="email"
-                id="${isRegistration ? 'register-email' : 'login-email'}"
-                autocomplete="email"
-                required
-                class="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600 transition-all"
-                placeholder="nombre@correo.com"
-              />
-            </div>
-          </div>
-
-          <div>
-            <div class="flex items-center justify-between mb-1">
-              <label for="${isRegistration ? 'register-password' : 'login-pass'}" class="block text-xs font-semibold text-slate-700">Contraseña</label>
-              ${isRegistration ? '' : `<button type="button" onclick="window.openForgotPasswordModal()" class="text-[11px] text-emerald-700 hover:underline">
-                ¿Olvidaste tu contraseña?
-              </button>`}
-            </div>
-            <div class="relative">
-              <i data-lucide="lock" class="w-4 h-4 text-slate-400 absolute inset-y-0 left-3 my-auto pointer-events-none"></i>
-              <input
-                type="password"
-                id="${isRegistration ? 'register-password' : 'login-pass'}"
-                autocomplete="${isRegistration ? 'new-password' : 'current-password'}"
-                minlength="6"
-                required
-                ${isRegistration ? 'oninput="window.updatePasswordValidationUI()"' : ''}
-                class="w-full pl-9 pr-11 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600 transition-all"
-                placeholder="${isRegistration ? 'Mínimo 6 caracteres (letras y números)' : 'Ingresa tu contraseña'}"
-              />
-              <button
-                type="button"
-                onclick="window.togglePasswordVisibility('${isRegistration ? 'register-password' : 'login-pass'}', this)"
-                aria-label="Mostrar contraseña"
-                aria-pressed="false"
-                class="absolute inset-y-0 right-1 my-auto w-9 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 transition-colors"
-              >
-                <i data-lucide="eye" class="w-4 h-4"></i>
-              </button>
-            </div>
-            ${isRegistration ? `
-            <ul id="password-checklist" class="mt-2 space-y-1 text-[11px] text-slate-500" aria-live="polite">
-              <li data-rule="length" class="flex items-center gap-1.5 transition-colors duration-150">
-                <i data-lucide="circle" class="w-3.5 h-3.5 shrink-0"></i>
-                <span>Mínimo 6 caracteres</span>
-              </li>
-              <li data-rule="letter" class="flex items-center gap-1.5 transition-colors duration-150">
-                <i data-lucide="circle" class="w-3.5 h-3.5 shrink-0"></i>
-                <span>Al menos una letra (A-Z)</span>
-              </li>
-              <li data-rule="number" class="flex items-center gap-1.5 transition-colors duration-150">
-                <i data-lucide="circle" class="w-3.5 h-3.5 shrink-0"></i>
-                <span>Al menos un número (0-9)</span>
-              </li>
-            </ul>
-            ` : ''}
-          </div>
-
-          ${isRegistration ? `
-          <div>
-            <label for="register-password-confirm" class="block text-xs font-semibold text-slate-700 mb-1">Confirmar contraseña</label>
-            <div class="relative">
-              <i data-lucide="lock" class="w-4 h-4 text-slate-400 absolute inset-y-0 left-3 my-auto pointer-events-none"></i>
-              <input
-                type="password"
-                id="register-password-confirm"
-                autocomplete="new-password"
-                minlength="6"
-                required
-                oninput="window.updatePasswordValidationUI()"
-                class="w-full pl-9 pr-11 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600 transition-all"
-                placeholder="Repite tu contraseña"
-              />
-              <button
-                type="button"
-                onclick="window.togglePasswordVisibility('register-password-confirm', this)"
-                aria-label="Mostrar confirmación de contraseña"
-                aria-pressed="false"
-                class="absolute inset-y-0 right-1 my-auto w-9 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 transition-colors"
-              >
-                <i data-lucide="eye" class="w-4 h-4"></i>
-              </button>
-            </div>
-            <p id="password-match-status" class="hidden mt-1.5 flex items-center gap-1.5 text-[11px]" role="status" aria-live="polite"></p>
-          </div>
-          ` : ''}
-
-          <button type="submit" class="w-full py-2.5 bg-[#1B794B] hover:bg-[#166534] text-white font-bold text-xs rounded-xl shadow-xs transition-all">
-            ${isRegistration ? 'Crear cuenta' : 'Iniciar sesión'}
+        <div class="space-y-4">
+          <button
+            type="button"
+            onclick="window.handleGoogleSignIn()"
+            class="w-full py-3 px-4 bg-white hover:bg-slate-50 active:bg-slate-100 text-slate-800 font-semibold text-sm rounded-xl border border-slate-300 shadow-xs transition-all flex items-center justify-center gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+          >
+            <svg aria-hidden="true" viewBox="0 0 48 48" class="w-5 h-5 shrink-0">
+              <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+              <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.75 7.18l7.7 5.98c4.5-4.16 7.09-10.3 7.09-17.63z"/>
+              <path fill="#FBBC05" d="M10.53 28.59A14.4 14.4 0 0 1 9.75 24c0-1.59.27-3.13.76-4.59l-7.98-6.19A23.9 23.9 0 0 0 0 24c0 3.87.93 7.53 2.56 10.78l7.97-6.19z"/>
+              <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.9-5.82l-7.7-5.98c-2.14 1.44-4.89 2.3-8.2 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+            </svg>
+            <span>Continuar con Google</span>
           </button>
+
           <p id="login-feedback" class="hidden text-xs text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2" role="status" aria-live="polite"></p>
+        </div>
 
-          <div class="relative flex items-center py-1">
-            <div class="grow border-t border-slate-200"></div>
-            <span class="px-3 text-[11px] text-slate-400">o</span>
-            <div class="grow border-t border-slate-200"></div>
-          </div>
-          <button type="button" onclick="window.handleGoogleSignIn()" class="w-full py-2.5 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-xs rounded-xl border border-slate-300 transition-all flex items-center justify-center gap-2">
-            <svg aria-hidden="true" viewBox="0 0 48 48" class="w-4 h-4"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.75 7.18l7.7 5.98c4.5-4.16 7.09-10.3 7.09-17.63z"/><path fill="#FBBC05" d="M10.53 28.59A14.4 14.4 0 0 1 9.75 24c0-1.59.27-3.13.76-4.59l-7.98-6.19A23.9 23.9 0 0 0 0 24c0 3.87.93 7.53 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.9-5.82l-7.7-5.98c-2.14 1.44-4.89 2.3-8.2 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
-            Continuar con Google
-          </button>
-
-          <div class="pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
-            <span>Acceso rápido (guardado en este navegador):</span>
-            <div class="flex flex-wrap gap-x-2 gap-y-1">
-              <button type="button" onclick="window.quickLogin('cliente.paraiso@finca.com')" class="font-bold text-emerald-700 hover:underline">Cliente</button>
-              <span>·</span>
-              <button type="button" onclick="window.quickLogin('juan.perez@agrocontrol.io')" class="font-bold text-indigo-700 hover:underline">Técnico</button>
-            </div>
-          </div>
-        </form>
-
-        <div class="pt-2 text-center text-xs text-slate-500 border-t border-slate-100">
-          <span>${isRegistration ? '¿Ya tienes cuenta?' : '¿Aún no tienes cuenta?'}</span>
-          <button type="button" onclick="window.${isRegistration ? 'showLoginForm' : 'showRegistrationForm'}()" class="font-bold text-emerald-700 hover:underline ml-1">
-            ${isRegistration ? 'Inicia sesión.' : 'Regístrate aquí.'}
-          </button>
+        <div class="pt-3 text-center text-[11px] text-slate-500 border-t border-slate-100">
+          ¿Necesitas acceso? Solicita al administrador que habilite tu correo de Google en el módulo de <span class="font-semibold text-slate-700">Usuarios</span>.
         </div>
       </div>
 
-      <!-- Right Column: Precision Agriculture Illustration (Page 2) -->
+      <!-- Right Column: Precision Agriculture Illustration -->
       <div class="relative bg-slate-900 hidden md:block overflow-hidden">
         <div class="absolute inset-0 bg-gradient-to-br from-[#0e2c1c] via-[#184833] to-[#0a1e14]">
           <img
@@ -3013,7 +3029,7 @@ function renderLoginScreen(mode = 'login') {
         </div>
         <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent flex flex-col justify-end p-8 text-white space-y-2">
           <span class="inline-block text-[10px] uppercase font-bold tracking-widest text-emerald-400 bg-emerald-950/80 px-2 py-0.5 rounded-full border border-emerald-500/30 w-max">
-            Agricultura de Precisión
+            Acceso Privado · Solo Autorizados
           </span>
           <h3 class="text-lg font-bold">Monitoreo Satelital & Sensores IoT</h3>
           <p class="text-xs text-slate-300 leading-relaxed">
@@ -3027,278 +3043,290 @@ function renderLoginScreen(mode = 'login') {
   if (window.lucide) window.lucide.createIcons();
 }
 
-window.togglePasswordVisibility = function(inputId, button) {
-  const input = document.getElementById(inputId);
-  if (!input || !button) return;
-  const reveal = input.type === 'password';
-  input.type = reveal ? 'text' : 'password';
-  button.setAttribute('aria-pressed', reveal ? 'true' : 'false');
-  button.setAttribute('aria-label', reveal ? 'Ocultar contraseña' : 'Mostrar contraseña');
-  button.innerHTML = `<i data-lucide="${reveal ? 'eye-off' : 'eye'}" class="w-4 h-4"></i>`;
-  if (window.lucide) window.lucide.createIcons();
-};
+function renderGoogleEmulatorModal() {
+  const container = document.getElementById('modal-container');
+  if (!container) return;
 
-window.updatePasswordValidationUI = function() {
-  const passwordInput = document.getElementById('register-password');
-  const confirmInput = document.getElementById('register-password-confirm');
-  const checklist = document.getElementById('password-checklist');
-  const matchStatus = document.getElementById('password-match-status');
-  if (!passwordInput || !checklist) return;
-
-  const password = passwordInput.value || '';
-  const policy = evaluatePasswordPolicy(password);
-  const rules = [
-    ['length', policy.hasMinLength],
-    ['letter', policy.hasLetter],
-    ['number', policy.hasNumber]
+  const roleLabels = {
+    admin: 'Administrador',
+    tecnico: 'Técnico'
+  };
+  const roleBadgeClasses = {
+    admin: 'bg-emerald-50 text-emerald-800 border-emerald-200',
+    tecnico: 'bg-indigo-50 text-indigo-800 border-indigo-200'
+  };
+  const avatarPalette = [
+    'bg-emerald-100 text-emerald-800',
+    'bg-blue-100 text-blue-800',
+    'bg-amber-100 text-amber-800',
+    'bg-indigo-100 text-indigo-800'
   ];
 
-  rules.forEach(([ruleKey, passed]) => {
-    const item = checklist.querySelector(`[data-rule="${ruleKey}"]`);
-    if (!item) return;
-    item.className = `flex items-center gap-1.5 transition-colors duration-150 ${
-      passed ? 'text-emerald-700 font-medium' : 'text-slate-500'
-    }`;
-    const iconEl = item.querySelector('svg, i');
-    if (iconEl) {
-      const replacement = document.createElement('i');
-      replacement.setAttribute('data-lucide', passed ? 'check-circle-2' : 'circle');
-      replacement.className = 'w-3.5 h-3.5 shrink-0';
-      iconEl.replaceWith(replacement);
-    }
-  });
+  const selectedUser = googleEmulatorState.selectedEmail
+    ? state.users.find(u => u.correo && u.correo.toLowerCase() === googleEmulatorState.selectedEmail.toLowerCase())
+    : null;
 
-  if (matchStatus && confirmInput) {
-    const confirmValue = confirmInput.value || '';
-    if (!confirmValue) {
-      matchStatus.classList.add('hidden');
-      matchStatus.innerHTML = '';
-    } else {
-      const matches = password === confirmValue;
-      matchStatus.classList.remove('hidden');
-      matchStatus.className = `mt-1.5 flex items-center gap-1.5 text-[11px] font-medium ${
-        matches ? 'text-emerald-700' : 'text-rose-700'
-      }`;
-      matchStatus.innerHTML = `
-        <i data-lucide="${matches ? 'check-circle-2' : 'alert-circle'}" class="w-3.5 h-3.5 shrink-0"></i>
-        <span>${matches ? 'Las contraseñas coinciden' : 'Las contraseñas no coinciden'}</span>
-      `;
-    }
-  }
+  const isConsentStep = googleEmulatorState.activeTab === 'consent' && selectedUser;
+  const isOtherTab = googleEmulatorState.activeTab === 'other';
 
-  if (window.lucide) window.lucide.createIcons();
-};
-
-window.showRegistrationForm = function() {
-  renderLoginScreen('register');
-};
-
-window.showLoginForm = function() {
-  renderLoginScreen('login');
-};
-
-window.handleLoginFormSubmit = function(event) {
-  return window.handleAccountFormSubmit(event);
-};
-
-window.handleAccountFormSubmit = async function(event) {
-  event.preventDefault();
-  if (!validateForm(event)) return;
-
-  const isRegistration = event.currentTarget.querySelector('#register-email') !== null;
-  const email = document.getElementById(isRegistration ? 'register-email' : 'login-email')?.value.trim();
-  const password = document.getElementById(isRegistration ? 'register-password' : 'login-pass')?.value;
-  const confirmPassword = document.getElementById('register-password-confirm')?.value;
-  const name = document.getElementById('register-name')?.value.trim();
-  const submitButton = event.currentTarget.querySelector('button[type="submit"]');
-  if (!email || !password || (isRegistration && !name)) return;
-
-  if (isRegistration) {
-    window.updatePasswordValidationUI();
-    const policy = evaluatePasswordPolicy(password);
-    if (!policy.isValid) {
-      window.showLoginMessage('La contraseña debe tener al menos 6 caracteres e incluir letras y números.');
-      document.getElementById('register-password')?.focus();
-      return;
-    }
-    if (password !== confirmPassword) {
-      window.showLoginMessage('Las contraseñas no coinciden. Verifica ambos campos.');
-      document.getElementById('register-password-confirm')?.focus();
-      return;
-    }
-  }
-
-  submitButton.disabled = true;
-  try {
-    const authenticatedUser = isRegistration
-      ? await registerLocally(name, email, password)
-      : await loginLocally(email, password);
-    state.setAuthenticatedUser(authenticatedUser, 'local');
-    updateUIState();
-  } catch (error) {
-    window.showLoginMessage(getAuthErrorMessage(error));
-  } finally {
-    submitButton.disabled = false;
-  }
-};
-
-window.handleGoogleSignIn = function() {
-  const container = document.getElementById('modal-container');
-  if (!container) return;
-  const savedGoogleUsers = state.users.filter(u => u.authProvider === 'google-local');
-  const defaultAccount = {
-    nombre: 'Usuario Google',
-    correo: 'usuario.google@gmail.com'
-  };
-  const accounts = savedGoogleUsers.length ? savedGoogleUsers : [defaultAccount];
-
-  const bodyHTML = `
-    <div class="space-y-4">
-      <p class="text-xs text-slate-600 leading-relaxed">
-        Elige una cuenta de prueba o ingresa tu nombre y correo para continuar como <strong>cliente</strong>. Los datos quedan guardados en este navegador.
-      </p>
-      <div class="space-y-2">
-        ${accounts.map(acc => `
-          <button type="button" data-name="${escapeHtml(acc.nombre)}" data-email="${escapeHtml(acc.correo)}" onclick="window.completeGoogleMockSignIn(this.dataset.name, this.dataset.email)" class="w-full flex items-center justify-between gap-3 p-3 rounded-xl border border-slate-200 hover:border-emerald-500 hover:bg-emerald-50/40 transition-all text-left">
-            <div class="flex items-center gap-3 min-w-0">
-              <div class="w-9 h-9 rounded-full bg-emerald-100 text-emerald-800 font-bold text-xs flex items-center justify-center shrink-0">
-                ${escapeHtml((acc.nombre || 'UG').split(' ').map(part => part[0]).join('').substring(0, 2).toUpperCase())}
-              </div>
-              <div class="min-w-0">
-                <p class="text-xs font-bold text-slate-900 truncate">${escapeHtml(acc.nombre)}</p>
-                <p class="text-[11px] text-slate-500 truncate">${escapeHtml(acc.correo)}</p>
-              </div>
-            </div>
-            <div class="flex items-center gap-2 shrink-0">
-              <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold uppercase">Cliente</span>
-              <span class="text-[11px] font-semibold text-emerald-700">Continuar</span>
-            </div>
-          </button>
-        `).join('')}
+  const accountsTabHTML = `
+    <div class="space-y-3">
+      <div class="flex items-center justify-between text-[11px] text-slate-500">
+        <span>Selecciona una cuenta autorizada para continuar a <strong class="text-slate-700">AgroControl</strong></span>
+        <span class="font-semibold text-slate-600">${state.users.filter(u => u.estado !== 'inactivo').length} activas</span>
       </div>
-      <form novalidate onsubmit="window.submitGoogleMockForm(event)" class="pt-3 border-t border-slate-100 space-y-3">
-        <p class="text-[11px] font-semibold text-slate-700">O usar otra cuenta Google</p>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-          <div>
-            <label for="google-mock-name" class="block text-[11px] font-semibold text-slate-600 mb-1">Nombre *</label>
-            <input id="google-mock-name" name="nombre" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs" placeholder="Tu nombre" />
-          </div>
-          <div>
-            <label for="google-mock-email" class="block text-[11px] font-semibold text-slate-600 mb-1">Correo *</label>
-            <input id="google-mock-email" name="correo" type="email" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs" placeholder="nombre@gmail.com" />
-          </div>
-        </div>
-        <div class="flex justify-end gap-2 pt-1">
-          <button type="button" onclick="window.closeModal()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs rounded-xl">Cancelar</button>
-          <button type="submit" class="px-4 py-2 bg-[#1B794B] hover:bg-[#166534] text-white font-semibold text-xs rounded-xl">Continuar</button>
-        </div>
-      </form>
+      <div class="divide-y divide-slate-100 border border-slate-200 rounded-2xl overflow-hidden bg-white max-h-64 overflow-y-auto">
+        ${state.users.map((acc, idx) => {
+          const isActive = acc.estado !== 'inactivo';
+          const initials = (acc.nombre || 'AC').split(' ').map(p => p[0]).join('').substring(0, 2).toUpperCase();
+          const roleName = roleLabels[acc.rol] || 'Administrador';
+          const badgeClass = roleBadgeClasses[acc.rol] || roleBadgeClasses.admin;
+          const avatarClass = avatarPalette[idx % avatarPalette.length];
+          return `
+            <button
+              type="button"
+              data-email="${escapeHtml(acc.correo)}"
+              onclick="window.selectGoogleEmulatorAccount(this.dataset.email)"
+              class="w-full flex items-center justify-between gap-3 p-3.5 text-left transition-colors ${isActive ? 'hover:bg-slate-50 cursor-pointer' : 'bg-slate-50/70 opacity-75 cursor-pointer'}"
+            >
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="w-9 h-9 rounded-full ${avatarClass} font-bold text-xs flex items-center justify-center shrink-0">
+                  ${escapeHtml(initials)}
+                </div>
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2">
+                    <p class="text-xs font-bold text-slate-900 truncate">${escapeHtml(acc.nombre)}</p>
+                    ${isActive ? '' : '<span class="px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200 text-[9px] font-bold">Inactiva</span>'}
+                  </div>
+                  <p class="text-[11px] text-slate-500 truncate">${escapeHtml(acc.correo)}</p>
+                </div>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <span class="px-2 py-0.5 rounded-md border text-[10px] font-bold ${badgeClass}">
+                  ${roleName}
+                </span>
+                <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i>
+              </div>
+            </button>
+          `;
+        }).join('')}
+      </div>
     </div>
   `;
-  container.innerHTML = renderModalWrapper('Continuar con Google', 'user-check', bodyHTML);
-  if (window.lucide) window.lucide.createIcons();
-};
 
-window.completeGoogleMockSignIn = function(name, email) {
-  const cleanEmail = String(email || '').trim().toLowerCase();
-  const cleanName = String(name || '').trim() || cleanEmail.split('@')[0];
-  if (!cleanEmail) return;
-  state.setAuthenticatedUser({
-    uid: `google-local-${cleanEmail}`,
-    email: cleanEmail,
-    displayName: cleanName
-  }, 'google-local');
-  window.closeModal();
-  updateUIState();
-  window.showToast(`Bienvenido, ${cleanName}.`);
-};
-
-window.submitGoogleMockForm = function(event) {
-  event.preventDefault();
-  if (!validateForm(event)) return;
-  const form = event.currentTarget;
-  window.completeGoogleMockSignIn(form.elements.nombre.value, form.elements.correo.value);
-};
-
-window.openForgotPasswordModal = function() {
-  const container = document.getElementById('modal-container');
-  if (!container) return;
-  const bodyHTML = `
-    <form novalidate onsubmit="window.submitForgotPassword(event)" class="space-y-4">
-      <p class="text-xs text-slate-600">
-        Actualiza la contraseña de una cuenta registrada en este navegador. Debe tener al menos 6 caracteres e incluir letras y números.
-      </p>
-      <div>
-        <label for="reset-email" class="block text-xs font-semibold text-slate-700 mb-1">Correo registrado *</label>
-        <input id="reset-email" name="correo" type="email" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs" placeholder="nombre@correo.com" />
+  const otherTabHTML = `
+    <form novalidate onsubmit="window.submitGoogleEmulatorEmail(event)" class="space-y-4">
+      <div class="space-y-1">
+        <p class="text-xs font-semibold text-slate-800">Verificar correo de Google autorizado</p>
+        <p class="text-[11px] text-slate-500 leading-relaxed">
+          Simula el ingreso con otro correo de Google. Solo las cuentas activas registradas en AgroControl pueden pasar este control privado.
+        </p>
       </div>
       <div>
-        <label for="reset-password" class="block text-xs font-semibold text-slate-700 mb-1">Nueva contraseña *</label>
+        <label for="google-emu-email" class="block text-xs font-semibold text-slate-700 mb-1.5">Correo de Google *</label>
         <div class="relative">
-          <input id="reset-password" name="password" type="password" minlength="6" required class="w-full pl-3 pr-11 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs" placeholder="Mínimo 6 caracteres (letras y números)" />
-          <button type="button" onclick="window.togglePasswordVisibility('reset-password', this)" aria-label="Mostrar contraseña" aria-pressed="false" class="absolute inset-y-0 right-1 my-auto w-9 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-700">
-            <i data-lucide="eye" class="w-4 h-4"></i>
-          </button>
+          <i data-lucide="mail" class="w-4 h-4 text-slate-400 absolute inset-y-0 left-3 my-auto pointer-events-none"></i>
+          <input
+            id="google-emu-email"
+            name="correo"
+            type="email"
+            required
+            autocomplete="email"
+            value="${escapeHtml(googleEmulatorState.selectedEmail || '')}"
+            class="w-full pl-9 pr-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
+            placeholder="ejemplo@gmail.com"
+          />
         </div>
       </div>
-      <div>
-        <label for="reset-password-confirm" class="block text-xs font-semibold text-slate-700 mb-1">Confirmar nueva contraseña *</label>
-        <div class="relative">
-          <input id="reset-password-confirm" name="confirm" type="password" minlength="6" required class="w-full pl-3 pr-11 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs" placeholder="Repite la contraseña" />
-          <button type="button" onclick="window.togglePasswordVisibility('reset-password-confirm', this)" aria-label="Mostrar confirmación" aria-pressed="false" class="absolute inset-y-0 right-1 my-auto w-9 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-700">
-            <i data-lucide="eye" class="w-4 h-4"></i>
-          </button>
-        </div>
-      </div>
-      <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
-        <button type="button" onclick="window.closeModal()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs rounded-xl">Cancelar</button>
-        <button type="submit" class="px-4 py-2 bg-[#1B794B] hover:bg-[#166534] text-white font-semibold text-xs rounded-xl">Actualizar contraseña</button>
+      <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
+        <button type="button" onclick="window.switchGoogleEmulatorTab('accounts')" class="text-xs font-semibold text-slate-600 hover:text-slate-900">
+          ← Ver cuentas guardadas
+        </button>
+        <button type="submit" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs rounded-xl shadow-xs transition-colors">
+          Siguiente
+        </button>
       </div>
     </form>
   `;
-  container.innerHTML = renderModalWrapper('Recuperar contraseña', 'key-round', bodyHTML);
+
+  const consentStepHTML = selectedUser ? `
+    <div class="space-y-4">
+      <div class="flex items-center gap-3 p-3.5 rounded-2xl bg-slate-50 border border-slate-200">
+        <div class="w-10 h-10 rounded-full bg-emerald-100 text-emerald-800 font-bold text-xs flex items-center justify-center shrink-0">
+          ${escapeHtml((selectedUser.nombre || 'AC').split(' ').map(p => p[0]).join('').substring(0, 2).toUpperCase())}
+        </div>
+        <div class="min-w-0 flex-1">
+          <p class="text-xs font-bold text-slate-900 truncate">${escapeHtml(selectedUser.nombre)}</p>
+          <p class="text-[11px] text-slate-500 truncate">${escapeHtml(selectedUser.correo)}</p>
+        </div>
+        <span class="px-2 py-0.5 rounded-md border text-[10px] font-bold ${roleBadgeClasses[selectedUser.rol] || roleBadgeClasses.admin}">
+          ${roleLabels[selectedUser.rol] || 'Administrador'}
+        </span>
+      </div>
+
+      <div class="p-4 rounded-2xl border border-slate-200 bg-white space-y-2.5">
+        <p class="text-xs font-semibold text-slate-800">AgroControl solicita verificación privada</p>
+        <ul class="space-y-2 text-[11px] text-slate-600">
+          <li class="flex items-center gap-2">
+            <i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-emerald-600 shrink-0"></i>
+            <span>Confirmar identidad de correo Google autorizado</span>
+          </li>
+          <li class="flex items-center gap-2">
+            <i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-emerald-600 shrink-0"></i>
+            <span>Cargar permisos del rol <strong>${roleLabels[selectedUser.rol] || 'Administrador'}</strong></span>
+          </li>
+        </ul>
+      </div>
+
+      <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
+        <button type="button" onclick="window.switchGoogleEmulatorTab('accounts')" class="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs rounded-xl">
+          Cambiar cuenta
+        </button>
+        <button type="button" onclick="window.confirmGoogleEmulatorSignIn()" class="px-5 py-2 bg-[#1B794B] hover:bg-[#166534] text-white font-semibold text-xs rounded-xl shadow-xs transition-colors">
+          Permitir y continuar
+        </button>
+      </div>
+    </div>
+  ` : '';
+
+  const bodyHTML = `
+    <div class="space-y-4">
+      <!-- Simulated Google Account Bar -->
+      <div class="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
+        <div class="flex items-center gap-2">
+          <svg aria-hidden="true" viewBox="0 0 48 48" class="w-4 h-4 shrink-0">
+            <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+            <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.75 7.18l7.7 5.98c4.5-4.16 7.09-10.3 7.09-17.63z"/>
+            <path fill="#FBBC05" d="M10.53 28.59A14.4 14.4 0 0 1 9.75 24c0-1.59.27-3.13.76-4.59l-7.98-6.19A23.9 23.9 0 0 0 0 24c0 3.87.93 7.53 2.56 10.78l7.97-6.19z"/>
+            <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.9-5.82l-7.7-5.98c-2.14 1.44-4.89 2.3-8.2 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+          </svg>
+          <span class="text-xs font-semibold text-slate-700">Acceso con Google (Emulador)</span>
+        </div>
+        <span class="text-[10px] font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200">
+          Privado
+        </span>
+      </div>
+
+      ${isConsentStep ? '' : `
+      <!-- Emulator Tabs -->
+      <div class="grid grid-cols-2 gap-1 p-1 bg-slate-100 rounded-xl" role="tablist">
+        <button
+          type="button"
+          role="tab"
+          aria-selected="${!isOtherTab ? 'true' : 'false'}"
+          onclick="window.switchGoogleEmulatorTab('accounts')"
+          class="py-1.5 px-3 rounded-lg text-xs font-semibold transition-all ${!isOtherTab ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-600 hover:text-slate-900'}"
+        >
+          Elegir cuenta
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected="${isOtherTab ? 'true' : 'false'}"
+          onclick="window.switchGoogleEmulatorTab('other')"
+          class="py-1.5 px-3 rounded-lg text-xs font-semibold transition-all ${isOtherTab ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-600 hover:text-slate-900'}"
+        >
+          Usar otro correo
+        </button>
+      </div>
+      `}
+
+      ${googleEmulatorState.errorMessage ? `
+        <div class="flex items-start gap-2 text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2.5" role="alert">
+          <i data-lucide="shield-alert" class="w-4 h-4 shrink-0 mt-0.5"></i>
+          <span>${escapeHtml(googleEmulatorState.errorMessage)}</span>
+        </div>
+      ` : ''}
+
+      ${isConsentStep ? consentStepHTML : (isOtherTab ? otherTabHTML : accountsTabHTML)}
+    </div>
+  `;
+
+  container.innerHTML = renderModalWrapper('Continuar con Google', 'shield-check', bodyHTML);
   if (window.lucide) window.lucide.createIcons();
+}
+
+window.handleGoogleSignIn = function() {
+  googleEmulatorState.activeTab = 'accounts';
+  googleEmulatorState.selectedEmail = '';
+  googleEmulatorState.errorMessage = '';
+  renderGoogleEmulatorModal();
 };
 
-window.submitForgotPassword = async function(event) {
-  event.preventDefault();
-  if (!validateForm(event)) return;
-  const form = event.currentTarget;
-  const email = form.elements.correo.value.trim();
-  const password = form.elements.password.value;
-  const confirm = form.elements.confirm.value;
-  let feedback = form.querySelector('[data-form-feedback]');
-  const showError = msg => {
-    if (!feedback) {
-      feedback = document.createElement('p');
-      feedback.dataset.formFeedback = '';
-      feedback.className = 'text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2';
-      feedback.setAttribute('role', 'alert');
-      form.prepend(feedback);
-    }
-    feedback.textContent = msg;
-  };
+window.switchGoogleEmulatorTab = function(tabName) {
+  googleEmulatorState.activeTab = tabName === 'other' ? 'other' : 'accounts';
+  googleEmulatorState.errorMessage = '';
+  if (googleEmulatorState.activeTab === 'accounts') {
+    googleEmulatorState.selectedEmail = '';
+  }
+  renderGoogleEmulatorModal();
+};
 
-  if (!evaluatePasswordPolicy(password).isValid) {
-    showError('La contraseña debe tener al menos 6 caracteres e incluir letras y números.');
+window.selectGoogleEmulatorAccount = function(email) {
+  const cleanEmail = String(email || '').trim().toLowerCase();
+  const matched = state.users.find(u => u.correo && u.correo.toLowerCase() === cleanEmail);
+  if (!matched) {
+    googleEmulatorState.errorMessage = 'Acceso denegado: este correo no está autorizado en AgroControl.';
+    renderGoogleEmulatorModal();
     return;
   }
-  if (password !== confirm) {
-    showError('Las contraseñas no coinciden.');
+  if (matched.estado === 'inactivo') {
+    googleEmulatorState.errorMessage = `La cuenta ${matched.correo} está inactiva. Contacta al administrador.`;
+    renderGoogleEmulatorModal();
+    return;
+  }
+  googleEmulatorState.selectedEmail = matched.correo;
+  googleEmulatorState.activeTab = 'consent';
+  googleEmulatorState.errorMessage = '';
+  renderGoogleEmulatorModal();
+};
+
+window.submitGoogleEmulatorEmail = function(event) {
+  event.preventDefault();
+  if (!validateForm(event)) return;
+  const email = (event.currentTarget.elements.correo?.value || '').trim().toLowerCase();
+  googleEmulatorState.selectedEmail = email;
+  const matched = state.users.find(u => u.correo && u.correo.toLowerCase() === email);
+  if (!matched) {
+    googleEmulatorState.errorMessage = `Acceso restringido: "${email}" no pertenece a los usuarios autorizados de esta página privada.`;
+    renderGoogleEmulatorModal();
+    return;
+  }
+  if (matched.estado === 'inactivo') {
+    googleEmulatorState.errorMessage = `La cuenta "${email}" se encuentra inactiva. Solicita al administrador reactivarla.`;
+    renderGoogleEmulatorModal();
+    return;
+  }
+  googleEmulatorState.activeTab = 'consent';
+  googleEmulatorState.errorMessage = '';
+  renderGoogleEmulatorModal();
+};
+
+window.confirmGoogleEmulatorSignIn = function() {
+  const cleanEmail = (googleEmulatorState.selectedEmail || '').trim().toLowerCase();
+  const matched = state.users.find(u => u.correo && u.correo.toLowerCase() === cleanEmail);
+  if (!matched) {
+    googleEmulatorState.errorMessage = 'Acceso denegado: este correo no está autorizado.';
+    googleEmulatorState.activeTab = 'accounts';
+    renderGoogleEmulatorModal();
     return;
   }
   try {
-    await resetLocalPassword(email, password);
+    const loggedUser = state.setAuthenticatedUser({
+      uid: `google-${matched.id}`,
+      email: matched.correo,
+      displayName: matched.nombre
+    }, 'google-emulator');
     window.closeModal();
-    window.showLoginMessage('Contraseña actualizada. Ya puedes iniciar sesión.', false);
+    updateUIState();
+    window.showToast(`Bienvenido, ${loggedUser.nombre}.`);
   } catch (error) {
-    showError(getAuthErrorMessage(error));
+    googleEmulatorState.errorMessage = error?.message || 'No fue posible validar el acceso privado.';
+    googleEmulatorState.activeTab = 'accounts';
+    renderGoogleEmulatorModal();
   }
 };
 
-window.handleRegistrationFormSubmit = function(event) {
-  return window.handleAccountFormSubmit(event);
-};
 
 window.showLoginMessage = function(message, isError = true) {
   const feedback = document.getElementById('login-feedback');
@@ -3341,10 +3369,8 @@ window.openFincaDetailModal = function(fincaId) {
   const container = document.getElementById('modal-container');
   if (!container) return;
 
-  if (!canClientAccessFinca(fincaId)) return;
   const f = state.fincas.find(item => item.id === fincaId);
   if (!f) return;
-  const isClient = state.currentRole === 'cliente';
   const cultivoCount = getRecordsForFinca(state.cultivos, f.id).length;
 
   const isSelected = f.id === state.selectedFincaId;
@@ -3369,7 +3395,7 @@ window.openFincaDetailModal = function(fincaId) {
         <div class="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent flex flex-col justify-end p-5 text-white">
           <div class="flex items-center justify-between gap-2 mb-1">
             <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${statusClass}">
-              ${f.estado}
+              ${escapeHtml(f.estado)}
             </span>
             ${isSelected ? `
               <span class="bg-[#1B794B] text-white text-[10px] font-bold px-2.5 py-1 rounded-lg shadow-sm">
@@ -3386,24 +3412,18 @@ window.openFincaDetailModal = function(fincaId) {
       </div>
 
       <!-- Quick Stats -->
-      <div class="grid grid-cols-1 ${isClient ? 'sm:grid-cols-3' : 'sm:grid-cols-4'} gap-3 text-center">
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-center">
         <div class="p-3 bg-slate-50 border border-slate-200/80 rounded-xl">
           <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Área Total</span>
           <p class="text-lg font-black text-slate-900 font-mono mt-0.5">${f.areaTotal} Ha</p>
         </div>
         <div class="p-3 bg-slate-50 border border-slate-200/80 rounded-xl">
           <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Cultivos</span>
-          <p class="text-lg font-black text-slate-900 font-mono mt-0.5">${isClient ? cultivoCount : f.cultivosActivos} Activos</p>
+          <p class="text-lg font-black text-slate-900 font-mono mt-0.5">${cultivoCount} Activos</p>
         </div>
-        ${isClient ? '' : `
-        <div class="p-3 bg-slate-50 border border-slate-200/80 rounded-xl">
-          <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Sensores IoT</span>
-          <p class="text-lg font-black text-slate-900 font-mono mt-0.5">${f.sensoresActivos} Online</p>
-        </div>
-        `}
         <div class="p-3 bg-slate-50 border border-slate-200/80 rounded-xl">
           <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Salud Finca</span>
-          <p class="text-xs font-bold text-emerald-700 mt-1">${f.estado}</p>
+          <p class="text-xs font-bold text-emerald-700 mt-1">${escapeHtml(f.estado)}</p>
         </div>
       </div>
 
@@ -3468,7 +3488,6 @@ window.openFincaDetailModal = function(fincaId) {
 };
 
 window.selectFincaAndClose = function(fincaId) {
-  if (!canClientAccessFinca(fincaId)) return;
   state.selectedFincaId = fincaId;
   const fincaLotes = state.getLotesForFinca(fincaId);
   if (fincaLotes.length > 0) {
@@ -3483,7 +3502,6 @@ window.selectFincaAndClose = function(fincaId) {
 
 
 window.openNewFincaModal = function() {
-  const isClient = state.currentRole === 'cliente';
   const container = document.getElementById('modal-container');
   if (!container) return;
 
@@ -3509,21 +3527,17 @@ window.openNewFincaModal = function() {
       </div>
       <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
         <button type="button" onclick="window.closeModal()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs rounded-xl">Cancelar</button>
-        <button type="submit" class="px-4 py-2 bg-[#1B794B] hover:bg-[#166534] text-white font-semibold text-xs rounded-xl shadow-xs">${isClient ? 'Agregar finca' : 'Guardar Finca'}</button>
+        <button type="submit" class="px-4 py-2 bg-[#1B794B] hover:bg-[#166534] text-white font-semibold text-xs rounded-xl shadow-xs">Guardar Finca</button>
       </div>
     </form>
   `;
 
-  const modalTitle = isClient
-    ? (getVisibleFincas().length === 0 ? 'Agregar mi finca' : 'Agregar otra finca')
-    : 'Registrar Nueva Finca';
-  container.innerHTML = renderModalWrapper(modalTitle, 'home', bodyHTML);
+  container.innerHTML = renderModalWrapper('Registrar Nueva Finca', 'home', bodyHTML);
   if (window.lucide) window.lucide.createIcons();
 };
 
 window.saveNewFincaSubmit = function(event) {
   event.preventDefault();
-  const isClient = state.currentRole === 'cliente';
   if (!state.currentUser || !validateForm(event)) return;
   const nombre = document.getElementById('new-finca-nombre').value.trim();
   const ubicacion = document.getElementById('new-finca-ubicacion').value.trim();
@@ -3537,22 +3551,13 @@ window.saveNewFincaSubmit = function(event) {
       ubicacion,
       areaTotal,
       responsable,
-      cultivosActivos: isClient ? 0 : 1,
-      sensoresActivos: isClient ? 0 : 4,
+      cultivosActivos: 1,
+      sensoresActivos: 4,
       estado: 'Saludable',
       imagen: '/images/finca_palmas.jpg',
       descripcion: 'Predio registrado en AgroControl.'
     };
     state.fincas.push(newFinca);
-    if (isClient) {
-      const updatedFincaIds = [...getClientFincaIds(state.currentUser), newFinca.id];
-      state.currentUser.fincaIds = updatedFincaIds;
-      const storedUser = state.users.find(u => u.id === state.currentUser.id);
-      if (storedUser) {
-        storedUser.fincaIds = [...updatedFincaIds];
-      }
-      localStorage.setItem('agro_session', JSON.stringify(state.currentUser));
-    }
     state.selectedFincaId = newFinca.id;
     state.selectedLoteId = state.getLotesForFinca(newFinca.id)[0]?.id || '';
     state.addAuditLog('Fincas', 'Registro', `Finca ${nombre} creada exitosamente.`);
@@ -3560,18 +3565,38 @@ window.saveNewFincaSubmit = function(event) {
     window.closeModal();
     renderHeader();
     renderCurrentView();
-    window.showToast(isClient ? 'Finca agregada correctamente a tu cuenta.' : 'Registro exitoso: finca creada correctamente.');
+    window.showToast('Registro exitoso: finca creada correctamente.');
   }
 };
 
-window.openNewLoteModal = function() {
-  if (state.currentRole === 'cliente') return;
+window.openNewLoteModal = function(fincaId = '') {
   const container = document.getElementById('modal-container');
   if (!container) return;
+  const visibleFincas = getVisibleFincas();
+  if (!visibleFincas.length) {
+    window.showToast('Primero debes registrar una finca para agregar lotes.');
+    return;
+  }
+  const targetFincaId = fincaId || (state.activeFinca?.id || visibleFincas[0].id);
+  const targetFinca = visibleFincas.find(f => f.id === targetFincaId) || visibleFincas[0];
+
+  const fincaSelectorHTML = state.selectedFincaId === 'all' && !fincaId && visibleFincas.length > 1
+    ? `
+      <div>
+        <label for="new-lote-terreno" class="block text-xs font-semibold text-slate-700 mb-1">Finca *</label>
+        <select id="new-lote-terreno" name="terrenoId" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs">
+          ${visibleFincas.map(f => `<option value="${f.id}" ${f.id === targetFinca.id ? 'selected' : ''}>${escapeHtml(f.nombre)}</option>`).join('')}
+        </select>
+      </div>
+    `
+    : `
+      <input type="hidden" id="new-lote-terreno" name="terrenoId" value="${targetFinca.id}" />
+      ${renderFarmNameField('new-lote-finca', targetFinca.nombre)}
+    `;
 
   const bodyHTML = `
     <form novalidate onsubmit="window.saveNewLoteSubmit(event)" class="space-y-4">
-      ${renderFarmNameField('new-lote-finca')}
+      ${fincaSelectorHTML}
       <div>
         <label class="block text-xs font-semibold text-slate-700 mb-1">Identificador del Lote *</label>
         <input type="text" id="new-lote-id" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600" placeholder="ej. Lote E - Cafetal Sur" />
@@ -3599,8 +3624,13 @@ window.openNewLoteModal = function() {
 
 window.saveNewLoteSubmit = function(event) {
   event.preventDefault();
-  if (state.currentRole === 'cliente') return;
   if (!validateForm(event)) return;
+  const form = event.currentTarget;
+  const terrenoId = form.elements.terrenoId?.value || state.activeFinca?.id || getVisibleFincas()[0]?.id || '';
+  if (!terrenoId) {
+    window.showToast('Selecciona una finca válida para registrar el lote.');
+    return;
+  }
   const identificador = document.getElementById('new-lote-id').value.trim();
   const cultivoNombre = document.getElementById('new-lote-cultivo').value.trim();
   const area = Number(document.getElementById('new-lote-area').value);
@@ -3608,7 +3638,7 @@ window.saveNewLoteSubmit = function(event) {
   if (identificador && cultivoNombre && area) {
     const newLote = {
       id: 'lot-' + Date.now(),
-      terrenoId: state.selectedFincaId,
+      terrenoId,
       identificador,
       cultivoNombre,
       area,
@@ -3666,8 +3696,11 @@ function openRegistrationModal(title, icon, formHTML) {
 }
 
 window.openNewCultivoModal = function() {
-  if (state.currentRole === 'cliente') return;
   const lotes = state.getLotesForFinca(state.selectedFincaId);
+  if (!lotes.length) {
+    window.showToast('Primero debes registrar una finca y un lote para agregar cultivos.');
+    return;
+  }
   const today = getTodayDate();
   const bodyHTML = `
     <form novalidate onsubmit="window.saveNewCultivoSubmit(event)" class="space-y-4">
@@ -3738,7 +3771,6 @@ window.openNewCultivoModal = function() {
 
 window.saveNewCultivoSubmit = function(event) {
   event.preventDefault();
-  if (state.currentRole === 'cliente') return;
   if (!validateForm(event)) return;
   const form = event.currentTarget;
   const lote = state.getLotesForFinca(state.selectedFincaId).find(item => item.id === form.elements.loteId.value);
@@ -3778,18 +3810,18 @@ window.saveNewCultivoSubmit = function(event) {
 };
 
 window.openNewActividadModal = function(cultivoId = '') {
-  if (state.currentRole !== 'cliente') return;
-  const finca = state.activeFinca;
-  const lotes = finca ? state.getLotesForFinca(finca.id) : [];
-  if (!finca || lotes.length === 0) {
+  if (state.currentRole === 'tecnico') return;
+  const lotes = state.getLotesForFinca(state.selectedFincaId);
+  if (!lotes.length) {
     window.showToast('Primero debes tener una finca con lotes para registrar una actividad.');
     return;
   }
-  const cultivo = state.cultivos.find(item => item.id === cultivoId && item.terrenoId === finca.id);
+  const cultivo = state.cultivos.find(item => item.id === cultivoId && lotes.some(l => l.id === item.loteId));
   const loteInicial = cultivo?.loteId || (lotes.some(l => l.id === state.selectedLoteId) ? state.selectedLoteId : lotes[0].id);
+  const fincaLabel = state.activeFinca?.nombre || 'Según lote seleccionado';
   const bodyHTML = `
     <form novalidate onsubmit="window.saveNewActividadSubmit(event)" class="space-y-4">
-      ${renderFarmNameField('new-act-finca', finca.nombre)}
+      ${renderFarmNameField('new-act-finca', fincaLabel)}
       <div>
         <label for="new-act-tipo" class="block text-xs font-semibold text-slate-700 mb-1">Tipo de actividad *</label>
         <select id="new-act-tipo" name="tipo" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs">
@@ -3830,14 +3862,12 @@ window.openNewActividadModal = function(cultivoId = '') {
 
 window.saveNewActividadSubmit = function(event) {
   event.preventDefault();
-  if (state.currentRole !== 'cliente') return;
+  if (state.currentRole === 'tecnico') return;
   if (!validateForm(event)) return;
   const form = event.currentTarget;
-  const finca = state.activeFinca;
-  const fincaLotes = finca ? state.getLotesForFinca(finca.id) : [];
-  const lote = fincaLotes.find(item => item.id === form.elements.loteId.value);
-  if (!lote || !canClientAccessFinca(lote.terrenoId)) {
-    window.showToast('Selecciona un lote válido de tu finca para la actividad.');
+  const lote = state.getLotesForFinca(state.selectedFincaId).find(item => item.id === form.elements.loteId.value);
+  if (!lote) {
+    window.showToast('Selecciona un lote válido para la actividad.');
     return;
   }
   const cultivo = state.cultivos.find(item => item.loteId === lote.id);
@@ -3855,7 +3885,7 @@ window.saveNewActividadSubmit = function(event) {
     estado: 'realizada'
   };
   state.actividades.unshift(actividad);
-  state.addAuditLog('Actividades', 'Registro', `${actividad.tipoActividad} registrada por ${state.currentUser?.nombre || 'cliente'} en ${lote.identificador}.`);
+  state.addAuditLog('Actividades', 'Registro', `${actividad.tipoActividad} registrada por ${state.currentUser?.nombre || 'usuario'} en ${lote.identificador}.`);
   state.save();
   window.closeModal();
   renderCurrentView();
@@ -3863,7 +3893,11 @@ window.saveNewActividadSubmit = function(event) {
 };
 
 window.openNewProduccionModal = function() {
-  if (state.currentRole === 'cliente') return;
+  const lotes = state.getLotesForFinca(state.selectedFincaId);
+  if (!lotes.length) {
+    window.showToast('Primero debes tener una finca con lotes para registrar una cosecha.');
+    return;
+  }
   const bodyHTML = `
     <form novalidate onsubmit="window.saveNewProduccionSubmit(event)" class="space-y-4">
       ${renderFarmNameField('new-prod-finca')}
@@ -3904,7 +3938,6 @@ window.openNewProduccionModal = function() {
 
 window.saveNewProduccionSubmit = function(event) {
   event.preventDefault();
-  if (state.currentRole === 'cliente') return;
   if (!validateForm(event)) return;
   const form = event.currentTarget;
   const lote = state.getLotesForFinca(state.selectedFincaId).find(item => item.id === form.elements.loteId.value);
@@ -3935,16 +3968,17 @@ window.saveNewProduccionSubmit = function(event) {
   window.showToast('Registro exitoso: cosecha agregada correctamente.');
 };
 
-window.openProgramarRiegoModal = function(loteNombre) {
-  if (state.currentRole === 'cliente') return;
+window.openProgramarRiegoModal = function(loteNombre, fincaId = '') {
   const container = document.getElementById('modal-container');
   if (!container) return;
+  const scopedFincaId = fincaId || (state.selectedFincaId === 'all' ? getVisibleFincas()[0]?.id || '' : state.selectedFincaId);
+  const fincaNombre = state.fincas.find(f => f.id === scopedFincaId)?.nombre || state.activeFinca?.nombre || '';
 
   const bodyHTML = `
-    <form novalidate onsubmit="window.saveProgramarRiegoSubmit(event, '${loteNombre}')" class="space-y-4">
-      ${renderFarmNameField('riego-finca')}
+    <form novalidate onsubmit="window.saveProgramarRiegoSubmit(event, '${escapeHtml(loteNombre)}', '${escapeHtml(scopedFincaId)}')" class="space-y-4">
+      ${renderFarmNameField('riego-finca', fincaNombre)}
       <div class="p-3 bg-emerald-50 rounded-xl text-xs text-emerald-800">
-        Programando riego de precisión para <strong>${loteNombre}</strong> mediante electrobomba automatizada.
+        Programando riego de precisión para <strong>${escapeHtml(loteNombre)}</strong> mediante electrobomba automatizada.
       </div>
       <div class="grid grid-cols-2 gap-3">
         <div>
@@ -3963,15 +3997,16 @@ window.openProgramarRiegoModal = function(loteNombre) {
     </form>
   `;
 
-  container.innerHTML = renderModalWrapper(`Programar Riego en ${loteNombre}`, 'droplets', bodyHTML);
+  container.innerHTML = renderModalWrapper(`Programar Riego en ${escapeHtml(loteNombre)}`, 'droplets', bodyHTML);
   if (window.lucide) window.lucide.createIcons();
 };
 
-window.saveProgramarRiegoSubmit = function(event, loteNombre) {
+window.saveProgramarRiegoSubmit = function(event, loteNombre, fincaId = '') {
   event.preventDefault();
-  if (state.currentRole === 'cliente') return;
   if (!validateForm(event)) return;
-  const lote = state.getLotesForFinca(state.selectedFincaId).find(item => item.identificador === loteNombre);
+  const searchFincaId = fincaId || state.selectedFincaId;
+  const lote = state.getLotesForFinca(searchFincaId).find(item => item.identificador === loteNombre)
+    || state.lotes.find(item => item.identificador === loteNombre);
   if (!lote) {
     window.showToast('No se encontró el lote para programar el riego.');
     return;
@@ -4001,7 +4036,6 @@ window.saveProgramarRiegoSubmit = function(event, loteNombre) {
 
 // Update Producción Modal (RF-034 preserved)
 window.editProduccionModal = function(prodId) {
-  if (state.currentRole === 'cliente') return;
   const container = document.getElementById('modal-container');
   if (!container) return;
 
@@ -4036,7 +4070,7 @@ window.editProduccionModal = function(prodId) {
         </div>
         <div>
           <label class="block text-xs font-semibold text-slate-700 mb-1">Comprador Destino *</label>
-          <input type="text" id="edit-prod-destino" value="${prod.compradorDestino}" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:bg-white" />
+          <input type="text" id="edit-prod-destino" value="${escapeHtml(prod.compradorDestino)}" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:bg-white" />
         </div>
       </div>
       <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
@@ -4052,7 +4086,6 @@ window.editProduccionModal = function(prodId) {
 
 window.updateProduccionSubmit = function(event, prodId) {
   event.preventDefault();
-  if (state.currentRole === 'cliente') return;
   if (!validateForm(event)) return;
   const prod = state.produccion.find(p => p.id === prodId);
   if (!prod) return;
@@ -4071,7 +4104,6 @@ window.updateProduccionSubmit = function(event, prodId) {
 
 // Update Cultivo Modal (RF-019 preserved)
 window.editCultivoModal = function(cultivoId) {
-  if (state.currentRole === 'cliente') return;
   const container = document.getElementById('modal-container');
   if (!container) return;
 
@@ -4087,12 +4119,12 @@ window.editCultivoModal = function(cultivoId) {
       ${renderFarmNameField('edit-cul-finca', fincaNombre)}
       <div>
         <label class="block text-xs font-semibold text-slate-700 mb-1">Nombre del Cultivo *</label>
-        <input type="text" id="edit-cul-nombre" value="${c.nombre}" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:bg-white" />
+        <input type="text" id="edit-cul-nombre" value="${escapeHtml(c.nombre)}" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:bg-white" />
       </div>
       <div class="grid grid-cols-2 gap-3">
         <div>
           <label class="block text-xs font-semibold text-slate-700 mb-1">Variedad *</label>
-          <input type="text" id="edit-cul-variedad" value="${c.variedad}" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:bg-white" />
+          <input type="text" id="edit-cul-variedad" value="${escapeHtml(c.variedad)}" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:bg-white" />
         </div>
         <div>
           <label class="block text-xs font-semibold text-slate-700 mb-1">Área Sembrada (Ha) *</label>
@@ -4122,7 +4154,6 @@ window.editCultivoModal = function(cultivoId) {
 
 window.updateCultivoSubmit = function(event, cultivoId) {
   event.preventDefault();
-  if (state.currentRole === 'cliente') return;
   if (!validateForm(event)) return;
   const c = state.cultivos.find(item => item.id === cultivoId);
   if (!c) return;
@@ -4142,7 +4173,7 @@ window.updateCultivoSubmit = function(event, cultivoId) {
 
 window.exportCSVAction = function() {
   const baseProduccion = getVisibleRecords(state.produccion);
-  const records = state.currentRole === 'tecnico'
+  const records = state.tecnicoLoteFilter
     ? baseProduccion.filter(p => doesRecordMatchLote(p, state.tecnicoLoteFilter))
     : baseProduccion;
   if (!records.length) {
@@ -4180,11 +4211,165 @@ window.exportCSVAction = function() {
 };
 
 window.resolverAlerta = function(alertaId) {
-  if (state.currentRole === 'cliente') return;
+  const alerta = state.alertas.find(a => a.id === alertaId);
+  if (!alerta) return;
   state.alertas = state.alertas.filter(a => a.id !== alertaId);
   state.save();
   renderHeader();
+  initNavigation();
   renderCurrentView();
+  window.showToast('Alerta marcada como atendida.');
+};
+
+window.openUserModal = function(userId = '') {
+  if (state.currentRole !== 'admin') return;
+  const existingUser = userId ? state.users.find(u => u.id === userId && u.rol === 'tecnico') : null;
+  if (userId && !existingUser) return;
+  const isEditing = Boolean(existingUser);
+
+  const bodyHTML = `
+    <form novalidate onsubmit="window.saveUserSubmit(event, '${escapeHtml(userId)}')" class="space-y-4">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label for="user-form-nombre" class="block text-xs font-semibold text-slate-700 mb-1">Nombre completo *</label>
+          <input id="user-form-nombre" name="nombre" required value="${escapeHtml(existingUser?.nombre || '')}" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs" placeholder="ej. Laura Martínez" />
+        </div>
+        <div>
+          <label for="user-form-correo" class="block text-xs font-semibold text-slate-700 mb-1">Correo de Google autorizado *</label>
+          <input id="user-form-correo" name="correo" type="email" required value="${escapeHtml(existingUser?.correo || '')}" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs" placeholder="nombre@gmail.com" />
+        </div>
+      </div>
+
+      <p class="text-[11px] text-slate-500 bg-slate-50 border border-slate-200/80 rounded-xl px-3 py-2">
+        Solo se autorizan cuentas con rol de <strong>Técnico</strong>. El acceso se realizará únicamente con <strong>Continuar con Google</strong> usando este correo.
+      </p>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label for="user-form-documento" class="block text-xs font-semibold text-slate-700 mb-1">Documento</label>
+          <input id="user-form-documento" name="documento" value="${escapeHtml(existingUser?.documento || '')}" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs" placeholder="Número de documento" />
+        </div>
+        <div>
+          <label for="user-form-telefono" class="block text-xs font-semibold text-slate-700 mb-1">Teléfono</label>
+          <input id="user-form-telefono" name="telefono" value="${escapeHtml(existingUser?.telefono || '')}" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs" placeholder="ej. 3101234567" />
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label for="user-form-rol" class="block text-xs font-semibold text-slate-700 mb-1">Rol asignado</label>
+          <input id="user-form-rol" type="text" value="Técnico" readonly aria-readonly="true" class="w-full px-3 py-2 bg-slate-100 border border-slate-200 rounded-xl text-xs font-semibold text-indigo-800 cursor-not-allowed" />
+          <input type="hidden" name="rol" value="tecnico" />
+        </div>
+        <div>
+          <label for="user-form-estado" class="block text-xs font-semibold text-slate-700 mb-1">Estado *</label>
+          <select id="user-form-estado" name="estado" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs">
+            <option value="activo" ${existingUser?.estado !== 'inactivo' ? 'selected' : ''}>Activo</option>
+            <option value="inactivo" ${existingUser?.estado === 'inactivo' ? 'selected' : ''}>Inactivo</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+        <button type="button" onclick="window.closeModal()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs rounded-xl">Cancelar</button>
+        <button type="submit" class="px-4 py-2 bg-[#1B794B] hover:bg-[#166534] text-white font-semibold text-xs rounded-xl">${isEditing ? 'Guardar cambios' : 'Agregar técnico'}</button>
+      </div>
+    </form>
+  `;
+
+  openRegistrationModal(isEditing ? 'Editar Técnico Autorizado' : 'Agregar Técnico (Google)', 'user-plus', bodyHTML);
+};
+
+window.saveUserSubmit = function(event, userId = '') {
+  event.preventDefault();
+  if (state.currentRole !== 'admin') return;
+  if (!validateForm(event)) return;
+
+  const form = event.currentTarget;
+  const nombre = form.elements.nombre.value.trim();
+  const correo = form.elements.correo.value.trim().toLowerCase();
+  const documento = form.elements.documento.value.trim();
+  const telefono = form.elements.telefono.value.trim();
+  const rol = 'tecnico';
+  const estado = form.elements.estado.value;
+
+  const showError = msg => {
+    let feedback = form.querySelector('[data-form-feedback]');
+    if (!feedback) {
+      feedback = document.createElement('p');
+      feedback.dataset.formFeedback = '';
+      feedback.className = 'text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2';
+      feedback.setAttribute('role', 'alert');
+      form.prepend(feedback);
+    }
+    feedback.textContent = msg;
+  };
+
+  const duplicateEmailUser = state.users.find(u => u.correo && u.correo.toLowerCase() === correo && u.id !== userId);
+  if (duplicateEmailUser) {
+    showError('Ya existe otro usuario registrado con ese correo electrónico.');
+    return;
+  }
+
+  if (userId) {
+    const target = state.users.find(u => u.id === userId && u.rol === 'tecnico');
+    if (!target) return;
+    target.nombre = nombre;
+    target.correo = correo;
+    target.documento = documento;
+    target.telefono = telefono;
+    target.rol = rol;
+    target.estado = estado;
+    target.authProvider = 'google-emulator';
+    delete target.fincaIds;
+    delete target.fincaId;
+    state.addAuditLog('Usuarios', 'Actualización', `Técnico autorizado ${nombre} (${correo}) actualizado.`);
+    window.showToast('Técnico actualizado correctamente.');
+  } else {
+    const newUser = {
+      id: 'usr-' + Date.now(),
+      authProvider: 'google-emulator',
+      nombre,
+      documento,
+      correo,
+      telefono,
+      rol,
+      estado
+    };
+    state.users.unshift(newUser);
+    state.addAuditLog('Usuarios', 'Autorización', `Técnico ${nombre} (${correo}) agregado.`);
+    window.showToast('Técnico agregado correctamente.');
+  }
+
+  state.save();
+  window.closeModal();
+  renderHeader();
+  initNavigation();
+  renderCurrentView();
+};
+
+window.toggleUserStatus = function(userId) {
+  if (state.currentRole !== 'admin') return;
+  const target = state.users.find(u => u.id === userId && u.rol === 'tecnico');
+  if (!target) return;
+  target.estado = target.estado === 'inactivo' ? 'activo' : 'inactivo';
+  state.addAuditLog('Usuarios', 'Estado', `Técnico ${target.nombre} marcado como ${target.estado}.`);
+  state.save();
+  initNavigation();
+  renderCurrentView();
+  window.showToast(`Técnico ${target.estado === 'activo' ? 'activado' : 'desactivado'} correctamente.`);
+};
+
+window.deleteUser = function(userId) {
+  if (state.currentRole !== 'admin') return;
+  const target = state.users.find(u => u.id === userId && u.rol === 'tecnico');
+  if (!target) return;
+  state.users = state.users.filter(u => u.id !== userId);
+  state.addAuditLog('Usuarios', 'Eliminación', `Técnico ${target.nombre} eliminado.`);
+  state.save();
+  initNavigation();
+  renderCurrentView();
+  window.showToast('Técnico eliminado correctamente.');
 };
 
 // Init Application
