@@ -3,6 +3,7 @@
 
 // Initial Data Seeds
 const initialUsers = [
+  { id: 'usr-superadmin-1', nombre: 'Cuenta Maestra (MongoDB)', documento: '9000000000', correo: 'master.mongo@agrocontrol.io', telefono: '3000000000', rol: 'superadmin', estado: 'activo' },
   { id: 'usr-admin-1', nombre: 'Administrador AgroControl', documento: '9000000001', correo: 'admin@agrocontrol.io', telefono: '3204567890', rol: 'admin', estado: 'activo' },
   { id: 'usr-tecnico-1', nombre: 'Juan Pérez Velásquez', documento: '71987654', correo: 'juan.perez@agrocontrol.io', telefono: '3109876543', rol: 'tecnico', estado: 'activo' }
 ];
@@ -565,12 +566,108 @@ const initialCultivos = [
 ];
 
 const initialSensores = [
-  { id: 'sens-1', codigo: 'SEN-S01', tipo: 'Humedad de Suelo', lote: 'Lote B (Tomate)', loteId: 'lot-b', terrenoId: 'ter-2', valor: '35%', estado: 'Advertencia', bateria: 92, senal: 'Fuerte (-68 dBm)' },
-  { id: 'sens-2', codigo: 'SEN-T01', tipo: 'Temperatura Suelo', lote: 'Lote B (Tomate)', loteId: 'lot-b', terrenoId: 'ter-2', valor: '24°C', estado: 'Normal', bateria: 95, senal: 'Fuerte (-65 dBm)' },
-  { id: 'sens-3', codigo: 'SEN-R01', tipo: 'Radiación Solar', lote: 'Lote B (Tomate)', loteId: 'lot-b', terrenoId: 'ter-2', valor: '720 W/m²', estado: 'Normal', bateria: 88, senal: 'Excelente (-58 dBm)' },
-  { id: 'sens-4', codigo: 'SEN-P01', tipo: 'pH y Conductividad', lote: 'Lote B (Tomate)', loteId: 'lot-b', terrenoId: 'ter-2', valor: '6.2 pH', estado: 'Normal', bateria: 90, senal: 'Fuerte (-70 dBm)' },
-  { id: 'sens-5', codigo: 'SEN-S02', tipo: 'Humedad de Suelo', lote: 'Lote P1 - Cafetal Alto', loteId: 'lot-p1', terrenoId: 'ter-1', valor: '64%', estado: 'Saludable', bateria: 97, senal: 'Excelente (-52 dBm)' },
-  { id: 'sens-6', codigo: 'SEN-C01', tipo: 'Estación Meteorológica', lote: 'Lote P4 - Aguacate Hass', loteId: 'lot-p4', terrenoId: 'ter-1', valor: '47% Hum / 8 km/h', estado: 'Saludable', bateria: 100, senal: 'Excelente (-48 dBm)' }
+  {
+    id: 'sens-1',
+    codigo: 'SEN-S01',
+    tipo: 'Humedad de Suelo',
+    lote: 'Lote B (Tomate)',
+    loteId: 'lot-b',
+    terrenoId: 'ter-2',
+    cultivoId: 'cul-tomate',
+    cultivoNombre: 'Tomate Chonto',
+    valor: '35%',
+    estado: 'Advertencia',
+    bateria: 92,
+    senal: 'Fuerte (-68 dBm)',
+    ubicacionPin: { x: 32, y: 42 },
+    zonaPuntos: [{ x: 18, y: 28 }, { x: 44, y: 26 }, { x: 46, y: 54 }, { x: 20, y: 56 }],
+    notaUbicacion: 'Sector norte junto a línea principal de goteo'
+  },
+  {
+    id: 'sens-2',
+    codigo: 'SEN-T01',
+    tipo: 'Temperatura Suelo',
+    lote: 'Lote B (Tomate)',
+    loteId: 'lot-b',
+    terrenoId: 'ter-2',
+    cultivoId: 'cul-tomate',
+    cultivoNombre: 'Tomate Chonto',
+    valor: '24°C',
+    estado: 'Normal',
+    bateria: 95,
+    senal: 'Fuerte (-65 dBm)',
+    ubicacionPin: { x: 58, y: 46 },
+    zonaPuntos: [{ x: 47, y: 34 }, { x: 70, y: 34 }, { x: 69, y: 58 }, { x: 48, y: 58 }],
+    notaUbicacion: 'Surco central bajo invernadero 2'
+  },
+  {
+    id: 'sens-3',
+    codigo: 'SEN-R01',
+    tipo: 'Radiación Solar',
+    lote: 'Lote B (Tomate)',
+    loteId: 'lot-b',
+    terrenoId: 'ter-2',
+    cultivoId: 'cul-tomate',
+    cultivoNombre: 'Tomate Chonto',
+    valor: '720 W/m²',
+    estado: 'Normal',
+    bateria: 88,
+    senal: 'Excelente (-58 dBm)',
+    ubicacionPin: { x: 48, y: 22 },
+    zonaPuntos: [{ x: 33, y: 12 }, { x: 63, y: 12 }, { x: 63, y: 31 }, { x: 33, y: 31 }],
+    notaUbicacion: 'Cubierta alta sector central'
+  },
+  {
+    id: 'sens-4',
+    codigo: 'SEN-P01',
+    tipo: 'pH y Conductividad',
+    lote: 'Lote B (Tomate)',
+    loteId: 'lot-b',
+    terrenoId: 'ter-2',
+    cultivoId: 'cul-tomate',
+    cultivoNombre: 'Tomate Chonto',
+    valor: '6.2 pH',
+    estado: 'Normal',
+    bateria: 90,
+    senal: 'Fuerte (-70 dBm)',
+    ubicacionPin: { x: 72, y: 68 },
+    zonaPuntos: [{ x: 58, y: 56 }, { x: 84, y: 56 }, { x: 82, y: 80 }, { x: 60, y: 80 }],
+    notaUbicacion: 'Salida de fertirriego sur'
+  },
+  {
+    id: 'sens-5',
+    codigo: 'SEN-S02',
+    tipo: 'Humedad de Suelo',
+    lote: 'Lote P1 - Cafetal Alto',
+    loteId: 'lot-p1',
+    terrenoId: 'ter-1',
+    cultivoId: 'cul-cafe',
+    cultivoNombre: 'Café Caturra',
+    valor: '64%',
+    estado: 'Saludable',
+    bateria: 97,
+    senal: 'Excelente (-52 dBm)',
+    ubicacionPin: { x: 46, y: 48 },
+    zonaPuntos: [{ x: 30, y: 34 }, { x: 62, y: 34 }, { x: 64, y: 64 }, { x: 32, y: 64 }],
+    notaUbicacion: 'Terraza media bajo sombrío'
+  },
+  {
+    id: 'sens-6',
+    codigo: 'SEN-C01',
+    tipo: 'Estación Meteorológica',
+    lote: 'Lote P4 - Aguacate Hass',
+    loteId: 'lot-p4',
+    terrenoId: 'ter-1',
+    cultivoId: 'cul-aguacate',
+    cultivoNombre: 'Aguacate Hass',
+    valor: '47% Hum / 8 km/h',
+    estado: 'Saludable',
+    bateria: 100,
+    senal: 'Excelente (-48 dBm)',
+    ubicacionPin: { x: 52, y: 44 },
+    zonaPuntos: [{ x: 36, y: 28 }, { x: 68, y: 28 }, { x: 66, y: 60 }, { x: 38, y: 60 }],
+    notaUbicacion: 'Parte alta de la ladera de aguacate'
+  }
 ];
 
 const initialAlertas = [
@@ -622,9 +719,11 @@ class StateManager {
       });
     }
     savedUsers = savedUsers
-      .filter(u => u && u.id !== 'usr-cliente-1' && u.id !== 'usr-cliente-2' && (u.rol === 'admin' || u.rol === 'tecnico' || u.rol === 'cliente' || u.authProvider))
+      .filter(u => u && u.id !== 'usr-cliente-1' && u.id !== 'usr-cliente-2' && (u.rol === 'superadmin' || u.rol === 'admin' || u.rol === 'tecnico' || u.rol === 'cliente' || u.authProvider))
       .map(u => {
-        const normalizedRole = u.rol === 'tecnico' ? 'tecnico' : 'admin';
+        const normalizedRole = u.rol === 'superadmin'
+          ? 'superadmin'
+          : (u.rol === 'tecnico' ? 'tecnico' : 'admin');
         const cleaned = { ...u, rol: normalizedRole };
         delete cleaned.fincaId;
         delete cleaned.fincaIds;
@@ -701,7 +800,27 @@ class StateManager {
     // Merge saved lotes and module records with seeded items so all fincas have complete data
     this.lotes = mergeSeedRecords('agro_lotes', initialLotes);
     this.cultivos = mergeSeedRecords('agro_cultivos', initialCultivos);
-    this.sensores = mergeSeedRecords('agro_sensores', initialSensores);
+    this.sensores = mergeSeedRecords('agro_sensores', initialSensores).map(sensor => {
+      const seedSensor = initialSensores.find(item => item.id === sensor.id);
+      const linkedCultivo = this.cultivos.find(c => c.id === sensor.cultivoId)
+        || this.cultivos.find(c => c.loteId === sensor.loteId)
+        || this.cultivos.find(c => c.id === seedSensor?.cultivoId);
+      const fallbackPin = seedSensor?.ubicacionPin || { x: 50, y: 50 };
+      const validPin = sensor.ubicacionPin && Number.isFinite(Number(sensor.ubicacionPin.x)) && Number.isFinite(Number(sensor.ubicacionPin.y))
+        ? { x: Number(sensor.ubicacionPin.x), y: Number(sensor.ubicacionPin.y) }
+        : fallbackPin;
+      const validZona = Array.isArray(sensor.zonaPuntos) && sensor.zonaPuntos.length >= 3
+        ? sensor.zonaPuntos.map(pt => ({ x: Number(pt.x), y: Number(pt.y) }))
+        : (seedSensor?.zonaPuntos || []);
+      return {
+        ...sensor,
+        cultivoId: sensor.cultivoId || linkedCultivo?.id || '',
+        cultivoNombre: sensor.cultivoNombre || linkedCultivo?.nombre || seedSensor?.cultivoNombre || 'Cultivo asignado',
+        ubicacionPin: validPin,
+        zonaPuntos: validZona,
+        notaUbicacion: sensor.notaUbicacion ?? seedSensor?.notaUbicacion ?? ''
+      };
+    });
     this.alertas = mergeSeedRecords('agro_alertas', initialAlertas);
     this.actividades = mergeSeedRecords('agro_actividades', initialActividades);
     this.produccion = mergeSeedRecords('agro_produccion', initialProduccion);
@@ -715,7 +834,7 @@ class StateManager {
     const fincaLotes = this.getLotesForFinca(this.selectedFincaId);
     this.selectedLoteId = (fincaLotes[0] && fincaLotes[0].id) || 'lot-p1';
     this.selectedCultivoId = 'cul-tomate';
-    this.activeView = 'dashboard';
+    this.activeView = this.currentUser?.rol === 'superadmin' ? 'admins' : 'dashboard';
     this.searchQuery = '';
     this.fincasViewMode = 'tarjetas'; // 'tarjetas' | 'lista'
     this.lotesViewMode = 'mapa'; // 'mapa' | 'lista'
@@ -726,14 +845,20 @@ class StateManager {
     this.cultivoTipoFilter = '';
     this.cultivoEtapaFilter = '';
     this.tecnicoLoteFilter = '';
+    this.tecnicoCultivoFilter = '';
     this.fincaUbicacionFilter = '';
     this.fincaEstadoFilter = '';
     this.userSearchFilter = '';
     this.userRoleFilter = '';
     this.userEstadoFilter = '';
+    this.adminSearchFilter = '';
+    this.adminEstadoFilter = '';
+    this.selectedMongoCollection = 'users';
+    this.adminDashboardMode = 'admin';
   }
 
   get currentRole() {
+    if (this.currentUser?.rol === 'superadmin') return 'superadmin';
     return this.currentUser?.rol === 'tecnico' ? 'tecnico' : 'admin';
   }
 
@@ -798,7 +923,7 @@ class StateManager {
     }
 
     this.currentUser = foundUser;
-    this.activeView = 'dashboard';
+    this.activeView = foundUser.rol === 'superadmin' ? 'admins' : 'dashboard';
     this.loteEstadoFilter = '';
     this.loteCultivoFilter = '';
     this.cultivoNameFilter = '';
@@ -806,11 +931,16 @@ class StateManager {
     this.cultivoTipoFilter = '';
     this.cultivoEtapaFilter = '';
     this.tecnicoLoteFilter = '';
+    this.tecnicoCultivoFilter = '';
     this.fincaUbicacionFilter = '';
     this.fincaEstadoFilter = '';
     this.userSearchFilter = '';
     this.userRoleFilter = '';
     this.userEstadoFilter = '';
+    this.adminSearchFilter = '';
+    this.adminEstadoFilter = '';
+    this.selectedMongoCollection = 'users';
+    this.adminDashboardMode = 'admin';
     this.selectedFincaId = 'all';
     this.selectedLoteId = this.lotes[0]?.id || '';
     localStorage.setItem('agro_session', JSON.stringify(foundUser));
@@ -836,11 +966,11 @@ class StateManager {
 
     user.authUid = user.authUid || authUser.uid || `google-${user.id}`;
     user.authProvider = provider;
-    if (!user.rol || !['admin', 'tecnico'].includes(user.rol)) {
+    if (!user.rol || !['superadmin', 'admin', 'tecnico'].includes(user.rol)) {
       user.rol = 'admin';
     }
     this.currentUser = user;
-    this.activeView = 'dashboard';
+    this.activeView = user.rol === 'superadmin' ? 'admins' : 'dashboard';
     this.loteEstadoFilter = '';
     this.loteCultivoFilter = '';
     this.cultivoNameFilter = '';
@@ -848,11 +978,16 @@ class StateManager {
     this.cultivoTipoFilter = '';
     this.cultivoEtapaFilter = '';
     this.tecnicoLoteFilter = '';
+    this.tecnicoCultivoFilter = '';
     this.fincaUbicacionFilter = '';
     this.fincaEstadoFilter = '';
     this.userSearchFilter = '';
     this.userRoleFilter = '';
     this.userEstadoFilter = '';
+    this.adminSearchFilter = '';
+    this.adminEstadoFilter = '';
+    this.selectedMongoCollection = 'users';
+    this.adminDashboardMode = 'admin';
     this.selectedFincaId = 'all';
     this.selectedLoteId = this.lotes[0]?.id || '';
     localStorage.setItem('agro_session', JSON.stringify(user));
@@ -978,6 +1113,7 @@ window.handleFincaChange = function(fincaId) {
   state.cultivoTipoFilter = '';
   state.cultivoEtapaFilter = '';
   state.tecnicoLoteFilter = '';
+  state.tecnicoCultivoFilter = '';
   const fincaLotes = state.getLotesForFinca(fincaId);
   if (fincaLotes.length > 0) {
     state.selectedLoteId = fincaLotes[0].id;
@@ -989,11 +1125,13 @@ window.handleFincaChange = function(fincaId) {
 };
 
 window.handleGlobalSearch = function(query) {
+  if (state.currentRole === 'superadmin') return;
   state.searchQuery = (query || '').toLowerCase().trim();
   renderGlobalSearchResults();
 };
 
 window.openGlobalSearchResult = function(type, id) {
+  if (state.currentRole === 'superadmin') return;
   const searchInput = document.getElementById('topbar-search-input');
   if (searchInput) searchInput.value = '';
   state.searchQuery = '';
@@ -1016,7 +1154,7 @@ window.openGlobalSearchResult = function(type, id) {
   } else if (type === 'cultivo') {
     window.switchView('ficha_cultivo', id);
   } else if (type === 'sensor') {
-    if (state.currentRole !== 'tecnico') return;
+    if (state.currentRole === 'superadmin') return;
     window.switchView('sensores');
   }
 };
@@ -1024,6 +1162,10 @@ window.openGlobalSearchResult = function(type, id) {
 function renderGlobalSearchResults() {
   const container = document.getElementById('global-search-results');
   if (!container) return;
+  if (state.currentRole === 'superadmin') {
+    container.innerHTML = '';
+    return;
+  }
   const query = state.searchQuery;
   if (!query) {
     container.innerHTML = '';
@@ -1038,7 +1180,7 @@ function renderGlobalSearchResults() {
       .map(item => ({ type: 'lote', id: item.id, label: item.identificador, detail: item.cultivoNombre, icon: 'map' })) : []),
     ...getVisibleRecords(state.cultivos)
       .map(item => ({ type: 'cultivo', id: item.id, label: item.nombre, detail: item.tipoCultivo, icon: 'sprout' })),
-    ...(isTecnico ? getVisibleRecords(state.sensores).map(item => ({ type: 'sensor', id: item.id, label: item.codigo, detail: `${item.tipo} · ${item.lote}`, icon: 'cpu' })) : [])
+    ...getVisibleRecords(state.sensores).map(item => ({ type: 'sensor', id: item.id, label: item.codigo, detail: `${item.tipo} · ${item.cultivoNombre || item.lote}`, icon: 'cpu' }))
   ];
   const matches = searchableItems.filter(item =>
     `${item.label} ${item.detail}`.toLowerCase().includes(query)
@@ -1075,10 +1217,13 @@ window.showToast = function(message) {
 };
 
 function getAllowedViewsForRole(role = state.currentRole) {
+  if (role === 'superadmin') {
+    return ['admins', 'mongodb'];
+  }
   if (role === 'tecnico') {
     return ['dashboard', 'sensores', 'quejas', 'actividades', 'produccion', 'cultivos', 'ficha_cultivo'];
   }
-  const baseViews = ['dashboard', 'fincas', 'terrenos', 'cultivos', 'ficha_cultivo', 'clima', 'alertas', 'actividades', 'produccion', 'quejas'];
+  const baseViews = ['dashboard', 'fincas', 'terrenos', 'cultivos', 'ficha_cultivo', 'sensores', 'clima', 'alertas', 'actividades', 'produccion', 'quejas'];
   return role === 'admin' ? [...baseViews, 'usuarios'] : baseViews;
 }
 
@@ -1133,6 +1278,17 @@ window.setTecnicoLoteFilter = function(loteId) {
   renderCurrentView();
 };
 
+window.setTecnicoCultivoFilter = function(cultivoId) {
+  state.tecnicoCultivoFilter = cultivoId || '';
+  renderCurrentView();
+};
+
+window.setAdminDashboardMode = function(mode) {
+  if (state.currentRole !== 'admin') return;
+  state.adminDashboardMode = mode === 'tecnico' ? 'tecnico' : 'admin';
+  renderCurrentView();
+};
+
 window.setFincaFilter = function(key, value) {
   if (key === 'ubicacion') state.fincaUbicacionFilter = value;
   else if (key === 'estado') state.fincaEstadoFilter = value;
@@ -1153,6 +1309,36 @@ window.setUserFilter = function(key, value) {
     state.userEstadoFilter = '';
   }
   renderCurrentView();
+};
+
+window.setAdminFilter = function(key, value) {
+  if (key === 'search') state.adminSearchFilter = value;
+  else if (key === 'estado') state.adminEstadoFilter = value;
+  else if (key === 'reset') {
+    state.adminSearchFilter = '';
+    state.adminEstadoFilter = '';
+  }
+  renderCurrentView();
+};
+
+window.selectMongoCollection = function(collectionKey) {
+  state.selectedMongoCollection = collectionKey;
+  renderCurrentView();
+};
+
+window.copyMongoCollectionJson = function() {
+  const collections = getMongoCollectionsMap();
+  const activeKey = state.selectedMongoCollection && collections[state.selectedMongoCollection]
+    ? state.selectedMongoCollection
+    : 'users';
+  const payload = JSON.stringify(collections[activeKey].docs, null, 2);
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(payload)
+      .then(() => window.showToast(`JSON de la colección "${activeKey}" copiado.`))
+      .catch(() => window.showToast('No se pudo copiar automáticamente el JSON.'));
+  } else {
+    window.showToast('Copiado disponible en navegadores modernos.');
+  }
 };
 
 window.openComplaintModal = function() {
@@ -1292,9 +1478,20 @@ window.closeModal = function() {
 function renderHeader() {
   const container = document.getElementById('header-user-controls');
   const fincaSelect = document.getElementById('topbar-finca-select');
+  const fincaWrapper = document.getElementById('topbar-finca-wrapper');
+  const searchWrapper = document.getElementById('topbar-search-wrapper');
+  const masterBadge = document.getElementById('topbar-master-badge');
   const searchInput = document.getElementById('topbar-search-input');
+  const isSuperAdmin = state.currentRole === 'superadmin';
 
-  if (searchInput) {
+  if (fincaWrapper) fincaWrapper.classList.toggle('hidden', isSuperAdmin);
+  if (searchWrapper) searchWrapper.classList.toggle('hidden', isSuperAdmin);
+  if (masterBadge) {
+    masterBadge.classList.toggle('hidden', !isSuperAdmin);
+    masterBadge.classList.toggle('inline-flex', isSuperAdmin);
+  }
+
+  if (searchInput && !isSuperAdmin) {
     const isTecnico = state.currentRole === 'tecnico';
     searchInput.placeholder = isTecnico
       ? 'Buscar cultivos, sensores...'
@@ -1302,7 +1499,7 @@ function renderHeader() {
     searchInput.setAttribute('aria-label', searchInput.placeholder);
   }
 
-  if (fincaSelect) {
+  if (fincaSelect && !isSuperAdmin) {
     const availableFincas = state.fincas;
     if (availableFincas.length === 0) {
       fincaSelect.innerHTML = '<option value="">Sin fincas registradas</option>';
@@ -1329,13 +1526,15 @@ function renderHeader() {
       .join('')
       .substring(0, 2)
       .toUpperCase();
-    const roleLabel = state.currentUser.rol === 'tecnico' ? 'Técnico' : 'Administrador';
+    const roleLabel = state.currentUser.rol === 'superadmin'
+      ? 'Cuenta Maestra'
+      : (state.currentUser.rol === 'tecnico' ? 'Técnico' : 'Administrador');
 
     container.innerHTML = `
       <div class="flex items-center gap-3">
         <!-- User Profile Pill -->
         <div class="flex items-center gap-2.5">
-          <div class="w-8 h-8 rounded-full bg-[#1B794B] text-white flex items-center justify-center font-bold text-xs shadow-xs">
+          <div class="w-8 h-8 rounded-full ${isSuperAdmin ? 'bg-amber-600' : 'bg-[#1B794B]'} text-white flex items-center justify-center font-bold text-xs shadow-xs">
             ${escapeHtml(initials)}
           </div>
           <div class="hidden sm:block text-left">
@@ -1365,30 +1564,36 @@ function initNavigation() {
   const navContainer = document.getElementById('sidebar-nav');
   if (!navContainer) return;
 
+  const isSuperAdmin = state.currentRole === 'superadmin';
   const isTecnico = state.currentRole === 'tecnico';
-  const isAdmin = state.currentRole === 'admin';
-  const navItems = [
-    { id: 'dashboard', label: isTecnico ? 'Panel técnico' : 'Panel Principal', icon: 'layout-dashboard' },
-    ...(!isTecnico
-      ? [
-        { id: 'fincas', label: 'Fincas', icon: 'home' },
-        { id: 'terrenos', label: 'Terrenos y Lotes', icon: 'map' },
-        { id: 'cultivos', label: 'Cultivos', icon: 'sprout' },
-        { id: 'clima', label: 'Clima', icon: 'cloud-sun' },
-        { id: 'alertas', label: 'Alertas', icon: 'bell', badge: getVisibleRecords(state.alertas).length },
-        { id: 'actividades', label: 'Actividades', icon: 'calendar-check' },
-        { id: 'produccion', label: 'Producción', icon: 'package' },
-        { id: 'quejas', label: 'Quejas y Solicitudes', icon: 'message-square', badge: getVisibleRecords(state.quejas).filter(q => q.estado !== 'Resuelta').length },
-        { id: 'usuarios', label: 'Usuarios', icon: 'users', badge: state.users.filter(u => u.rol === 'tecnico').length }
+  const navItems = isSuperAdmin
+    ? [
+        { id: 'admins', label: 'Administradores', icon: 'shield-check', badge: state.users.filter(u => u.rol === 'admin').length },
+        { id: 'mongodb', label: 'MongoDB (Ejemplo)', icon: 'database' }
       ]
-      : [
-        { id: 'cultivos', label: 'Cultivos', icon: 'sprout' },
-        { id: 'sensores', label: 'Sensores', icon: 'cpu' },
-        { id: 'actividades', label: 'Actividades', icon: 'calendar-check' },
-        { id: 'produccion', label: 'Producción', icon: 'package' },
-        { id: 'quejas', label: 'Solicitudes y reportes', icon: 'message-square', badge: getVisibleRecords(state.quejas).filter(q => q.estado !== 'Resuelta').length }
-      ])
-  ];
+    : [
+        { id: 'dashboard', label: isTecnico ? 'Panel técnico' : 'Panel Principal', icon: 'layout-dashboard' },
+        ...(!isTecnico
+          ? [
+            { id: 'fincas', label: 'Fincas', icon: 'home' },
+            { id: 'terrenos', label: 'Terrenos y Lotes', icon: 'map' },
+            { id: 'cultivos', label: 'Cultivos', icon: 'sprout' },
+            { id: 'sensores', label: 'Sensores', icon: 'cpu', badge: getVisibleRecords(state.sensores).length },
+            { id: 'clima', label: 'Clima', icon: 'cloud-sun' },
+            { id: 'alertas', label: 'Alertas', icon: 'bell', badge: getVisibleRecords(state.alertas).length },
+            { id: 'actividades', label: 'Actividades', icon: 'calendar-check' },
+            { id: 'produccion', label: 'Producción', icon: 'package' },
+            { id: 'quejas', label: 'Quejas y Solicitudes', icon: 'message-square', badge: getVisibleRecords(state.quejas).filter(q => q.estado !== 'Resuelta').length },
+            { id: 'usuarios', label: 'Usuarios', icon: 'users', badge: state.users.filter(u => u.rol === 'tecnico').length }
+          ]
+          : [
+            { id: 'cultivos', label: 'Cultivos', icon: 'sprout' },
+            { id: 'sensores', label: 'Sensores', icon: 'cpu', badge: getVisibleRecords(state.sensores).length },
+            { id: 'actividades', label: 'Actividades', icon: 'calendar-check' },
+            { id: 'produccion', label: 'Producción', icon: 'package' },
+            { id: 'quejas', label: 'Solicitudes y reportes', icon: 'message-square', badge: getVisibleRecords(state.quejas).filter(q => q.estado !== 'Resuelta').length }
+          ])
+      ];
 
   navContainer.innerHTML = navItems.map(item => {
     const isActive = state.activeView === item.id || (state.activeView === 'ficha_cultivo' && item.id === 'cultivos');
@@ -1442,10 +1647,16 @@ function renderCurrentView() {
 
   const allowedViews = getAllowedViewsForRole();
   if (!allowedViews.includes(state.activeView)) {
-    state.activeView = 'dashboard';
+    state.activeView = allowedViews[0] || 'dashboard';
   }
 
   switch (state.activeView) {
+    case 'admins':
+      main.innerHTML = renderSuperAdminAdminsView();
+      break;
+    case 'mongodb':
+      main.innerHTML = renderMongoExampleView();
+      break;
     case 'dashboard':
       main.innerHTML = renderDashboardView();
       break;
@@ -1494,7 +1705,42 @@ function renderCurrentView() {
 // ----------------------------------------------------
 function renderDashboardView() {
   if (state.currentRole === 'tecnico') return renderTechnicianDashboardView();
-  return renderAdminDashboardView();
+  const isTechMode = state.adminDashboardMode === 'tecnico';
+  return `
+    <div class="space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="inline-flex items-center gap-1 p-1 bg-white border border-slate-200 rounded-xl shadow-2xs" role="tablist" aria-label="Modo de panel para Administrador">
+          <button
+            type="button"
+            role="tab"
+            aria-selected="${!isTechMode ? 'true' : 'false'}"
+            onclick="window.setAdminDashboardMode('admin')"
+            class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all whitespace-nowrap ${
+              !isTechMode ? 'bg-[#1B794B] text-white shadow-2xs' : 'text-slate-600 hover:text-slate-900'
+            }"
+          >
+            Panel administrativo
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected="${isTechMode ? 'true' : 'false'}"
+            onclick="window.setAdminDashboardMode('tecnico')"
+            class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all whitespace-nowrap ${
+              isTechMode ? 'bg-[#1B794B] text-white shadow-2xs' : 'text-slate-600 hover:text-slate-900'
+            }"
+          >
+            Panel técnico
+          </button>
+        </div>
+        <button type="button" onclick="window.openSensorModal()" class="px-3.5 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-xl shadow-xs transition-all flex items-center gap-1.5 whitespace-nowrap">
+          <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+          <span>Agregar dispositivo</span>
+        </button>
+      </div>
+      ${isTechMode ? renderTechnicianDashboardView() : renderAdminDashboardView()}
+    </div>
+  `;
 }
 
 function renderAdminDashboardView() {
@@ -1505,6 +1751,7 @@ function renderAdminDashboardView() {
   const totalArea = scopedFincas.reduce((sum, item) => sum + Number(item.areaTotal || 0), 0);
   const lots = finca ? state.getLotesForFinca(finca.id) : getVisibleRecords(state.lotes);
   const cultivos = getVisibleRecords(state.cultivos);
+  const sensores = getVisibleRecords(state.sensores);
   const actividades = getVisibleRecords(state.actividades);
   const produccion = getVisibleRecords(state.produccion);
   const alertas = getVisibleRecords(state.alertas);
@@ -1524,7 +1771,7 @@ function renderAdminDashboardView() {
           </div>
           <div class="text-left sm:text-right text-xs text-slate-500">
             <p class="font-semibold text-slate-800">${totalArea} Ha administradas</p>
-            <p class="mt-0.5">${lots.length} lotes · ${alertas.length} alertas activas</p>
+            <p class="mt-0.5">${lots.length} lotes · ${sensores.length} sensores · ${alertas.length} alertas activas</p>
           </div>
         </div>
       </header>
@@ -1532,9 +1779,9 @@ function renderAdminDashboardView() {
       <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         ${[
           [finca ? 'Área de la finca' : 'Fincas activas', finca ? `${finca.areaTotal} Ha` : scopedFincas.length, 'land-plot', finca ? `${lots.length} lotes registrados` : `${totalArea} Ha totales · ${lots.length} lotes`],
-          ['Cultivos activos', cultivos.length, 'sprout', finca ? escapeHtml(getFarmMainProduct(finca) || 'Sin producto principal') : `${scopedFincas.length} fincas monitoreadas`],
+          ['Cultivos y Sensores', `${cultivos.length} / ${sensores.length}`, 'cpu', `${cultivos.length} cultivos · ${sensores.length} sensores IoT`],
           ['Actividades / Cosechas', actividades.length + produccion.length, 'calendar-check', `${actividades.length} ${actividades.length === 1 ? 'actividad' : 'actividades'} · ${produccion.length} ${produccion.length === 1 ? 'cosecha' : 'cosechas'}`],
-          ['Usuarios autorizados', state.users.length, 'users', `${activeUsersCount} activos · ${openComplaints} solicitudes abiertas`]
+          ['Usuarios autorizados', state.users.filter(u => u.rol === 'tecnico').length, 'users', `${activeUsersCount} activos · ${openComplaints} solicitudes abiertas`]
         ].map(([label, value, icon, detail]) => `
           <article class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
             <i data-lucide="${icon}" class="w-4 h-4 text-emerald-700"></i>
@@ -1603,10 +1850,22 @@ function renderTechnicianDashboardView() {
   const scopeLabel = state.activeFinca ? escapeHtml(state.activeFinca.nombre) : 'Todas las fincas';
   return `
     <div class="space-y-5">
-      <header>
-        <p class="text-xs font-semibold uppercase tracking-wider text-indigo-700">Atención y monitoreo técnico</p>
-        <h1 class="text-2xl font-bold text-slate-900">Panel técnico</h1>
-        <p class="text-xs text-slate-500 mt-1">Resumen de sensores, cultivos, actividades de producción y quejas · <strong class="text-slate-700">${scopeLabel}</strong>.</p>
+      <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-wider text-indigo-700">Atención y monitoreo técnico</p>
+          <h1 class="text-2xl font-bold text-slate-900">Panel técnico</h1>
+          <p class="text-xs text-slate-500 mt-1">Resumen de sensores, cultivos, actividades de producción y quejas · <strong class="text-slate-700">${scopeLabel}</strong>.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="window.switchView('sensores')" class="px-3.5 py-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-xs font-semibold rounded-xl shadow-2xs transition-all flex items-center gap-1.5 whitespace-nowrap">
+            <i data-lucide="cpu" class="w-4 h-4 text-emerald-700"></i>
+            <span>Ver sensores</span>
+          </button>
+          <button type="button" onclick="window.openSensorModal()" class="px-3.5 py-2 bg-[#1B794B] hover:bg-[#166534] text-white text-xs font-semibold rounded-xl shadow-xs transition-all flex items-center gap-1.5 whitespace-nowrap">
+            <i data-lucide="pencil" class="w-4 h-4"></i>
+            <span>Ubicar dispositivo</span>
+          </button>
+        </div>
       </header>
       <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <article class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm"><p class="text-xs text-slate-500">Quejas abiertas</p><p class="text-3xl font-bold tabular-nums text-amber-600 mt-2">${openCount}</p><p class="text-[11px] text-slate-400 mt-1">${scopeLabel}</p></article>
@@ -2382,8 +2641,10 @@ function renderFichaCultivoView() {
     return '<div class="rounded-2xl border border-slate-200 bg-white p-6 text-sm text-slate-600">No hay cultivos registrados para esta finca.</div>';
   }
   const cultivoLote = state.lotes.find(item => item.id === c.loteId);
+  const fincaObj = state.fincas.find(f => f.id === (cultivoLote?.terrenoId || c.terrenoId));
   const fincaNombre = getFincaNombreForLote(cultivoLote) || c.fincaNombre;
   const isTecnico = state.currentRole === 'tecnico';
+  const canManageDevices = state.currentRole === 'admin' || state.currentRole === 'tecnico';
   const actividades = getVisibleRecords(state.actividades).filter(item =>
     item.cultivoId === c.id || item.loteId === c.loteId || item.loteId === c.loteNombre
   );
@@ -2393,36 +2654,47 @@ function renderFichaCultivoView() {
       referenciaLote === c.loteNombre ||
       String(referenciaLote || '').startsWith(`${c.loteNombre} (`);
   });
+  const cultivoSensors = state.sensores.filter(s =>
+    s.cultivoId === c.id || (!s.cultivoId && s.loteId === c.loteId)
+  );
+  const lotRefPolygon = cultivoLote?.polygon
+    ? `<polygon points="${escapeHtml(cultivoLote.polygon)}" fill="rgba(27, 121, 75, 0.16)" stroke="rgba(167, 243, 208, 0.45)" stroke-width="1.5" stroke-dasharray="5,5" />`
+    : '';
 
   return `
     <div class="space-y-6">
       <!-- Title & Actions Bar (Page 6) -->
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-6 rounded-2xl border border-slate-200/80 shadow-2xs">
         <div class="space-y-1">
-          <div class="flex items-center gap-3">
-            <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">${c.nombre}</h1>
+          <div class="flex flex-wrap items-center gap-3">
+            <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">${escapeHtml(c.nombre)}</h1>
             <span class="text-xs font-bold px-3 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200 flex items-center gap-1.5">
               <i data-lucide="alert-triangle" class="w-3.5 h-3.5"></i>
-              Estado actual: ${c.estado}
+              Estado actual: ${escapeHtml(c.estado)}
             </span>
           </div>
           <p class="text-xs text-slate-500">
-            ${fincaNombre} · ${c.loteNombre} · Variedad: <strong>${c.variedad}</strong>
+            ${escapeHtml(fincaNombre)} · ${escapeHtml(c.loteNombre)} · Variedad: <strong>${escapeHtml(c.variedad)}</strong>
           </p>
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
-          <button onclick="window.switchView('cultivos')" class="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs rounded-xl transition-all flex items-center gap-1.5">
+          <button onclick="window.switchView('cultivos')" class="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs rounded-xl transition-all flex items-center gap-1.5 whitespace-nowrap">
             <i data-lucide="arrow-left" class="w-4 h-4"></i>
             <span>Volver a lista</span>
           </button>
 
-          <button onclick="window.editCultivoModal('${c.id}')" class="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs rounded-xl transition-all flex items-center gap-1.5">
+          <button onclick="window.editCultivoModal('${c.id}')" class="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs rounded-xl transition-all flex items-center gap-1.5 whitespace-nowrap">
             <i data-lucide="edit-3" class="w-4 h-4"></i>
             <span>Editar</span>
           </button>
 
-          ${!isTecnico ? `<button onclick="window.openNewActividadModal('${c.id}')" class="px-4 py-2 bg-[#1B794B] hover:bg-[#166534] text-white font-semibold text-xs rounded-xl shadow-xs transition-all flex items-center gap-1.5">
+          ${canManageDevices ? `<button type="button" onclick="window.openSensorModal('', '${c.id}')" class="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs rounded-xl shadow-xs transition-all flex items-center gap-1.5 whitespace-nowrap">
+            <i data-lucide="pencil" class="w-4 h-4"></i>
+            <span>Agregar dispositivo</span>
+          </button>` : ''}
+
+          ${!isTecnico ? `<button onclick="window.openNewActividadModal('${c.id}')" class="px-4 py-2 bg-[#1B794B] hover:bg-[#166534] text-white font-semibold text-xs rounded-xl shadow-xs transition-all flex items-center gap-1.5 whitespace-nowrap">
             <i data-lucide="plus" class="w-4 h-4"></i>
             <span>Registrar actividad</span>
           </button>` : ''}
@@ -2433,24 +2705,129 @@ function renderFichaCultivoView() {
       <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
         <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs">
           <p class="text-[11px] font-semibold text-slate-400 uppercase tracking-wide">Fecha de siembra</p>
-          <p class="text-base font-bold text-slate-900 font-mono mt-1">${c.fechaSiembra}</p>
+          <p class="text-base font-bold text-slate-900 font-mono tabular-nums mt-1">${escapeHtml(c.fechaSiembra)}</p>
         </div>
 
         <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs">
           <p class="text-[11px] font-semibold text-slate-400 uppercase tracking-wide">Área cultivada</p>
-          <p class="text-base font-bold text-slate-900 font-mono mt-1">${c.areaSembrada} hectáreas</p>
+          <p class="text-base font-bold text-slate-900 font-mono tabular-nums mt-1">${c.areaSembrada} hectáreas</p>
         </div>
 
         <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs">
           <p class="text-[11px] font-semibold text-slate-400 uppercase tracking-wide">Etapa de crecimiento</p>
-          <p class="text-base font-bold text-slate-900 font-mono mt-1">plantas: ${c.densidadPlantas.toLocaleString()}</p>
+          <p class="text-base font-bold text-slate-900 font-mono tabular-nums mt-1">plantas: ${c.densidadPlantas.toLocaleString()}</p>
         </div>
 
         <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs">
           <p class="text-[11px] font-semibold text-slate-400 uppercase tracking-wide">Etapa estimada / Cosecha</p>
-          <p class="text-base font-bold text-emerald-700 font-mono mt-1">${c.etapaCrecimiento} (${c.fechaCosechaEstimada})</p>
+          <p class="text-base font-bold text-emerald-700 font-mono tabular-nums mt-1">${escapeHtml(c.etapaCrecimiento)} (${escapeHtml(c.fechaCosechaEstimada)})</p>
         </div>
       </div>
+
+      <!-- Section: Dispositivos y Ubicación en el Cultivo -->
+      <section class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-2xs space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
+          <div>
+            <h2 class="font-bold text-slate-900 text-sm">Mapa de Dispositivos en el Cultivo</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Visualiza el punto exacto y la zona de cobertura trazada con lápiz para cada dispositivo en ${escapeHtml(c.nombre)}.</p>
+          </div>
+          ${canManageDevices ? `
+            <button type="button" onclick="window.openSensorModal('', '${c.id}')" class="px-3.5 py-2 bg-[#1B794B] hover:bg-[#166534] text-white font-semibold text-xs rounded-xl shadow-xs transition-all flex items-center gap-1.5 self-start sm:self-auto whitespace-nowrap">
+              <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+              <span>Ubicar dispositivo con lápiz</span>
+            </button>
+          ` : ''}
+        </div>
+
+        ${cultivoSensors.length ? `
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+            <div class="lg:col-span-7 bg-[#0D2E20] rounded-2xl overflow-hidden relative border border-[#184832] aspect-[16/10] min-h-[260px]">
+              <img
+                src="${escapeHtml(fincaObj?.imagen || '/images/finca_aerial_map.jpg')}"
+                alt="Plano aéreo de dispositivos en ${escapeHtml(c.nombre)}"
+                class="w-full h-full object-cover opacity-65"
+                onerror="this.onerror=null; this.src='/images/finca_aerial_map.jpg';"
+              />
+              <svg class="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 800 500" preserveAspectRatio="none">
+                ${lotRefPolygon}
+              </svg>
+              <svg class="absolute inset-0 w-full h-full" viewBox="0 0 100 100" preserveAspectRatio="none">
+                ${[20, 40, 60, 80].map(pos => `
+                  <line x1="${pos}" y1="0" x2="${pos}" y2="100" stroke="rgba(255,255,255,0.08)" stroke-width="0.25" />
+                  <line x1="0" y1="${pos}" x2="100" y2="${pos}" stroke="rgba(255,255,255,0.08)" stroke-width="0.25" />
+                `).join('')}
+                ${cultivoSensors.map((sensor, idx) => {
+                  const zonePts = Array.isArray(sensor.zonaPuntos) ? sensor.zonaPuntos : [];
+                  const zoneStr = zonePts.map(pt => `${pt.x},${pt.y}`).join(' ');
+                  const pin = sensor.ubicacionPin || { x: 50, y: 50 };
+                  const isWarn = sensor.estado === 'Advertencia' || sensor.estado === 'Crítico';
+                  const strokeCol = isWarn ? '#f59e0b' : '#34d399';
+                  const fillCol = isWarn ? 'rgba(245, 158, 11, 0.24)' : 'rgba(52, 211, 153, 0.22)';
+                  return `
+                    <g class="cursor-pointer" onclick="window.openSensorModal('${sensor.id}', '${c.id}')">
+                      ${zonePts.length >= 3 ? `
+                        <polygon points="${zoneStr}" fill="${fillCol}" stroke="${strokeCol}" stroke-width="0.6" stroke-linejoin="round" />
+                      ` : ''}
+                      <circle cx="${pin.x}" cy="${pin.y}" r="3.2" fill="${fillCol}" stroke="${strokeCol}" stroke-width="0.45" />
+                      <circle cx="${pin.x}" cy="${pin.y}" r="1.6" fill="${strokeCol}" stroke="#ffffff" stroke-width="0.45" />
+                      <text x="${Math.min(pin.x + 2.5, 86)}" y="${Math.max(pin.y - 2, 6)}" fill="#ffffff" font-size="3.4" font-weight="700" font-family="JetBrains Mono, monospace">
+                        ${escapeHtml(sensor.codigo || `S-${idx + 1}`)}
+                      </text>
+                    </g>
+                  `;
+                }).join('')}
+              </svg>
+              <div class="absolute bottom-3 left-3 bg-slate-950/85 backdrop-blur-xs px-3 py-1.5 rounded-xl border border-white/15 text-[11px] text-slate-200 pointer-events-none">
+                ${escapeHtml(c.loteNombre)} · ${cultivoSensors.length} ${cultivoSensors.length === 1 ? 'dispositivo ubicado' : 'dispositivos ubicados'}
+              </div>
+            </div>
+
+            <div class="lg:col-span-5 space-y-2.5 max-h-[340px] overflow-y-auto pr-1">
+              ${cultivoSensors.map(sensor => {
+                const pin = sensor.ubicacionPin || { x: 50, y: 50 };
+                const hasZone = Array.isArray(sensor.zonaPuntos) && sensor.zonaPuntos.length >= 3;
+                const isNominal = sensor.estado === 'Saludable' || sensor.estado === 'Normal';
+                return `
+                  <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/70 space-y-2">
+                    <div class="flex items-start justify-between gap-2">
+                      <div class="min-w-0">
+                        <div class="flex items-center gap-2 text-xs">
+                          <span class="font-mono font-bold text-slate-900">${escapeHtml(sensor.codigo)}</span>
+                          <span class="text-slate-400">·</span>
+                          <span class="font-semibold ${isNominal ? 'text-emerald-700' : 'text-amber-700'}">${escapeHtml(sensor.estado)}</span>
+                        </div>
+                        <p class="text-xs font-semibold text-slate-800 mt-0.5">${escapeHtml(sensor.tipo)}</p>
+                      </div>
+                      <span class="font-mono tabular-nums text-xs font-bold text-slate-900">${escapeHtml(sensor.valor)}</span>
+                    </div>
+                    <p class="text-[11px] text-slate-500">
+                      ${escapeHtml(sensor.notaUbicacion || 'Sin referencia escrita')} · <span class="font-mono tabular-nums">Pin (${pin.x}%, ${pin.y}%)</span>${hasZone ? ` · Zona trazada (${sensor.zonaPuntos.length} pts)` : ''}
+                    </p>
+                    ${canManageDevices ? `
+                      <div class="flex items-center justify-end gap-2 pt-1.5 border-t border-slate-200/70">
+                        <button type="button" onclick="window.openSensorModal('${sensor.id}', '${c.id}')" class="px-2.5 py-1 bg-white hover:bg-emerald-50 text-emerald-800 border border-slate-200 text-[11px] font-semibold rounded-lg transition-colors flex items-center gap-1 whitespace-nowrap">
+                          <i data-lucide="pencil" class="w-3 h-3"></i>
+                          <span>Editar con lápiz</span>
+                        </button>
+                      </div>
+                    ` : ''}
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        ` : `
+          <div class="p-6 rounded-2xl bg-slate-50 border border-dashed border-slate-300 text-center space-y-3">
+            <p class="text-xs text-slate-600">Este cultivo aún no tiene dispositivos registrados o ubicados sobre su plano.</p>
+            ${canManageDevices ? `
+              <button type="button" onclick="window.openSensorModal('', '${c.id}')" class="inline-flex items-center gap-2 px-4 py-2 bg-[#1B794B] hover:bg-[#166534] text-white text-xs font-semibold rounded-xl shadow-xs transition-all">
+                <i data-lucide="pencil" class="w-4 h-4"></i>
+                <span>Ubicar primer dispositivo con lápiz</span>
+              </button>
+            ` : ''}
+          </div>
+        `}
+      </section>
 
       <!-- Section: Condiciones Actuales (Page 6) -->
       <div class="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-2xs space-y-4">
@@ -2458,26 +2835,26 @@ function renderFichaCultivoView() {
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
           <div class="p-3 bg-amber-50/60 border border-amber-200 rounded-xl">
             <span class="text-xs text-amber-800 font-semibold">Humedad del suelo</span>
-            <p class="text-2xl font-black text-amber-700 font-mono mt-1">⚠️ ${c.humedad}%</p>
+            <p class="text-2xl font-black text-amber-700 font-mono tabular-nums mt-1">${c.humedad}%</p>
             <span class="text-[10px] text-amber-600">Bajo umbral (mín 40%)</span>
           </div>
 
           <div class="p-3 bg-slate-50 border border-slate-200 rounded-xl">
             <span class="text-xs text-slate-500 font-semibold">Temperatura</span>
-            <p class="text-2xl font-black text-slate-800 font-mono mt-1">${c.temperatura}</p>
+            <p class="text-2xl font-black text-slate-800 font-mono tabular-nums mt-1">${escapeHtml(c.temperatura)}</p>
             <span class="text-[10px] text-slate-400">Rango diurno / nocturno</span>
           </div>
 
           <div class="p-3 bg-slate-50 border border-slate-200 rounded-xl">
             <span class="text-xs text-slate-500 font-semibold">Radiación solar</span>
-            <p class="text-2xl font-black text-slate-800 font-mono mt-1">${c.radiacion}</p>
+            <p class="text-2xl font-black text-slate-800 font-mono tabular-nums mt-1">${escapeHtml(c.radiacion)}</p>
             <span class="text-[10px] text-slate-400">Piranómetro activo</span>
           </div>
 
           <div class="p-3 bg-slate-50 border border-slate-200 rounded-xl">
             <span class="text-xs text-slate-500 font-semibold">pH del suelo</span>
-            <p class="text-2xl font-black text-slate-800 font-mono mt-1">pH ${c.ph}</p>
-            <span class="text-[10px] text-emerald-600">Rango óptimo para tomate</span>
+            <p class="text-2xl font-black text-slate-800 font-mono tabular-nums mt-1">pH ${c.ph}</p>
+            <span class="text-[10px] text-emerald-600">Rango óptimo</span>
           </div>
         </div>
 
@@ -2489,20 +2866,15 @@ function renderFichaCultivoView() {
           </div>
           <div class="h-32 w-full">
             <svg class="w-full h-full overflow-visible" viewBox="0 0 600 120" preserveAspectRatio="none">
-              <!-- Grid -->
               <line x1="0" y1="30" x2="600" y2="30" stroke="#f1f5f9" stroke-width="1" />
               <line x1="0" y1="70" x2="600" y2="70" stroke="#f1f5f9" stroke-width="1" />
               <line x1="0" y1="110" x2="600" y2="110" stroke="#f1f5f9" stroke-width="1" />
-
-              <!-- Humidity curve in amber -->
               <path
                 d="M 0,50 Q 100,40 200,60 T 350,90 T 500,105 T 600,100"
                 fill="none"
                 stroke="#ca8a04"
                 stroke-width="2.5"
               />
-
-              <!-- Optimal baseline line -->
               <line x1="0" y1="65" x2="600" y2="65" stroke="#22c55e" stroke-width="1.5" stroke-dasharray="4,4" />
             </svg>
           </div>
@@ -2515,7 +2887,6 @@ function renderFichaCultivoView() {
 
       <!-- Two Side-by-Side Cards: Actividades Recientes & Alertas Relacionadas (Page 6) -->
       <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <!-- Actividades Recientes -->
         <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-2xs space-y-3">
           <h4 class="font-bold text-slate-900 text-xs border-b border-slate-100 pb-2 flex items-center gap-2">
             <i data-lucide="calendar" class="w-4 h-4 text-emerald-600"></i>
@@ -2531,7 +2902,6 @@ function renderFichaCultivoView() {
           </div>
         </div>
 
-        <!-- Alertas Relacionadas -->
         <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-2xs space-y-3">
           <h4 class="font-bold text-slate-900 text-xs border-b border-slate-100 pb-2 flex items-center gap-2">
             <i data-lucide="bell" class="w-4 h-4 text-amber-500"></i>
@@ -2540,8 +2910,8 @@ function renderFichaCultivoView() {
           <div class="space-y-2 text-xs">
             ${alertas.length ? alertas.slice(0, 5).map(alerta => `
               <div class="p-2.5 rounded-xl bg-amber-50/70 border border-amber-200">
-                <p class="font-bold text-amber-900">${alerta.titulo}</p>
-                <p class="text-[11px] text-amber-800 mt-0.5">${alerta.detalle}</p>
+                <p class="font-bold text-amber-900">${escapeHtml(alerta.titulo)}</p>
+                <p class="text-[11px] text-amber-800 mt-0.5">${escapeHtml(alerta.detalle)}</p>
               </div>
             `).join('') : '<p class="text-slate-500">No hay alertas para esta finca.</p>'}
           </div>
@@ -2554,18 +2924,56 @@ function renderFichaCultivoView() {
 // ----------------------------------------------------
 // OTHER MODULE VIEWS: SENSORES, CLIMA, ALERTAS, ETC.
 // ----------------------------------------------------
+function renderSensorMiniLocationSVG(sensor) {
+  const pin = sensor.ubicacionPin || { x: 50, y: 50 };
+  const zonePts = Array.isArray(sensor.zonaPuntos) ? sensor.zonaPuntos : [];
+  const zoneStr = zonePts.map(pt => `${pt.x},${pt.y}`).join(' ');
+  const isWarn = sensor.estado === 'Advertencia' || sensor.estado === 'Crítico';
+  const strokeCol = isWarn ? '#f59e0b' : '#34d399';
+  const fillCol = isWarn ? 'rgba(245, 158, 11, 0.25)' : 'rgba(52, 211, 153, 0.22)';
+  return `
+    <div class="relative rounded-xl overflow-hidden bg-[#0D2E20] border border-slate-200/70 h-24">
+      <svg class="w-full h-full" viewBox="0 0 100 100" preserveAspectRatio="none">
+        ${[25, 50, 75].map(pos => `
+          <line x1="${pos}" y1="0" x2="${pos}" y2="100" stroke="rgba(255,255,255,0.08)" stroke-width="0.4" />
+          <line x1="0" y1="${pos}" x2="100" y2="${pos}" stroke="rgba(255,255,255,0.08)" stroke-width="0.4" />
+        `).join('')}
+        ${zonePts.length >= 3 ? `<polygon points="${zoneStr}" fill="${fillCol}" stroke="${strokeCol}" stroke-width="1" stroke-linejoin="round" />` : ''}
+        <circle cx="${pin.x}" cy="${pin.y}" r="5" fill="${fillCol}" stroke="${strokeCol}" stroke-width="0.8" />
+        <circle cx="${pin.x}" cy="${pin.y}" r="2.2" fill="${strokeCol}" stroke="#ffffff" stroke-width="0.7" />
+      </svg>
+      <span class="absolute bottom-1.5 left-2 text-[10px] font-mono tabular-nums text-emerald-100/90">
+        Pin ${pin.x}%, ${pin.y}%${zonePts.length >= 3 ? ' · Zona trazada' : ''}
+      </span>
+    </div>
+  `;
+}
+
 function renderSensoresView() {
   const baseSensores = getVisibleRecords(state.sensores);
   const availableLotes = getFilterableLotesForTechnician();
-  const sensores = baseSensores.filter(s => doesRecordMatchLote(s, state.tecnicoLoteFilter));
+  const availableCultivos = getVisibleRecords(state.cultivos);
+  const canManageDevices = state.currentRole === 'admin' || state.currentRole === 'tecnico';
+  const sensores = baseSensores.filter(s => {
+    const matchesLote = doesRecordMatchLote(s, state.tecnicoLoteFilter);
+    const matchesCultivo = !state.tecnicoCultivoFilter || s.cultivoId === state.tecnicoCultivoFilter;
+    return matchesLote && matchesCultivo;
+  });
+
   return `
     <div class="space-y-5">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 class="text-2xl font-bold tracking-tight text-slate-900">Red de Sensores IoT</h1>
-          <p class="text-xs text-slate-500 mt-0.5">Telemetría en tiempo real y estado de baterías por lote.</p>
+          <h1 class="text-2xl font-bold tracking-tight text-slate-900">Red de Sensores y Dispositivos IoT</h1>
+          <p class="text-xs text-slate-500 mt-0.5">Registra dispositivos, traza su zona en el cultivo con el lápiz y supervisa sus lecturas.</p>
         </div>
-        <div class="flex items-center gap-2 text-xs">
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <select onchange="window.setTecnicoCultivoFilter(this.value)" aria-label="Filtrar sensores por cultivo" class="w-full sm:w-auto max-w-xs px-3 py-2 bg-white border border-slate-200 rounded-xl text-slate-700 font-medium focus:outline-none">
+            <option value="">Todos los cultivos</option>
+            ${availableCultivos.map(c => `
+              <option value="${c.id}" ${state.tecnicoCultivoFilter === c.id ? 'selected' : ''}>${escapeHtml(c.nombre)} (${escapeHtml(c.loteNombre)})</option>
+            `).join('')}
+          </select>
           <select onchange="window.setTecnicoLoteFilter(this.value)" aria-label="Filtrar sensores por lote" class="w-full sm:w-auto max-w-xs px-3 py-2 bg-white border border-slate-200 rounded-xl text-slate-700 font-medium focus:outline-none">
             <option value="">Todos los lotes</option>
             ${availableLotes.map(l => {
@@ -2573,32 +2981,76 @@ function renderSensoresView() {
               return `<option value="${l.id}" ${state.tecnicoLoteFilter === l.id ? 'selected' : ''}>${escapeHtml(l.identificador + fincaTag)}</option>`;
             }).join('')}
           </select>
+          ${canManageDevices ? `
+            <button type="button" onclick="window.openSensorModal('', '${escapeHtml(state.tecnicoCultivoFilter || '')}')" class="px-4 py-2 bg-[#1B794B] hover:bg-[#166534] text-white text-xs font-semibold rounded-xl shadow-xs transition-all flex items-center gap-2 whitespace-nowrap">
+              <i data-lucide="pencil" class="w-4 h-4"></i>
+              <span>Agregar dispositivo</span>
+            </button>
+          ` : ''}
         </div>
       </div>
 
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        ${sensores.length ? sensores.map(s => `
-          <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-2xs space-y-3">
-            <div class="flex items-center justify-between">
-              <span class="text-xs font-mono font-bold text-slate-400">${s.codigo}</span>
-              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${s.estado === 'Saludable' || s.estado === 'Normal' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}">
-                ${s.estado}
-              </span>
-            </div>
-            <div>
-              <h3 class="font-bold text-slate-900 text-sm">${s.tipo}</h3>
-              <p class="text-xs text-slate-500">${s.lote}</p>
-            </div>
-            <div class="p-3 bg-slate-50 rounded-xl flex items-center justify-between">
-              <span class="text-xs text-slate-500">Lectura actual:</span>
-              <span class="text-xl font-bold font-mono text-slate-900">${s.valor}</span>
-            </div>
-            <div class="flex items-center justify-between text-[11px] text-slate-400 pt-2 border-t border-slate-100">
-              <span>Batería: <strong>${s.bateria}%</strong></span>
-              <span>${s.senal}</span>
-            </div>
+        ${sensores.length ? sensores.map(s => {
+          const isNominal = s.estado === 'Saludable' || s.estado === 'Normal';
+          const linkedCultivo = state.cultivos.find(c => c.id === s.cultivoId) || state.cultivos.find(c => c.loteId === s.loteId);
+          return `
+            <article class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-2xs space-y-3 flex flex-col justify-between">
+              <div class="space-y-3">
+                <div class="flex items-center justify-between text-xs">
+                  <span class="font-mono font-bold text-slate-500">${escapeHtml(s.codigo)}</span>
+                  <span class="font-semibold ${isNominal ? 'text-emerald-700' : 'text-amber-700'}">
+                    ${escapeHtml(s.estado)}
+                  </span>
+                </div>
+                <div>
+                  <h3 class="font-bold text-slate-900 text-sm">${escapeHtml(s.tipo)}</h3>
+                  <p class="text-xs text-slate-500 mt-0.5">${escapeHtml(s.cultivoNombre || linkedCultivo?.nombre || 'Cultivo asignado')} · ${escapeHtml(s.lote)}</p>
+                </div>
+                ${renderSensorMiniLocationSVG(s)}
+                ${s.notaUbicacion ? `<p class="text-[11px] text-slate-500 truncate" title="${escapeHtml(s.notaUbicacion)}">${escapeHtml(s.notaUbicacion)}</p>` : ''}
+                <div class="p-3 bg-slate-50 rounded-xl flex items-center justify-between">
+                  <span class="text-xs text-slate-500">Lectura actual:</span>
+                  <span class="text-lg font-bold font-mono tabular-nums text-slate-900">${escapeHtml(s.valor)}</span>
+                </div>
+              </div>
+              <div class="pt-2.5 border-t border-slate-100 space-y-2">
+                <div class="flex items-center justify-between text-[11px] text-slate-400">
+                  <span>Batería: <strong class="font-mono tabular-nums text-slate-600">${s.bateria}%</strong></span>
+                  <span>${escapeHtml(s.senal)}</span>
+                </div>
+                <div class="flex items-center justify-between gap-2 pt-1">
+                  ${linkedCultivo ? `
+                    <button type="button" onclick="window.switchView('ficha_cultivo', '${linkedCultivo.id}')" class="text-[11px] font-semibold text-emerald-700 hover:text-emerald-800 whitespace-nowrap">
+                      Ver cultivo →
+                    </button>
+                  ` : '<span></span>'}
+                  ${canManageDevices ? `
+                    <div class="flex items-center gap-1.5">
+                      <button type="button" onclick="window.openSensorModal('${s.id}')" class="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold rounded-lg transition-colors flex items-center gap-1 whitespace-nowrap">
+                        <i data-lucide="pencil" class="w-3 h-3 text-emerald-700"></i>
+                        <span>Editar con lápiz</span>
+                      </button>
+                      <button type="button" onclick="window.deleteSensor('${s.id}')" title="Eliminar dispositivo" aria-label="Eliminar dispositivo ${escapeHtml(s.codigo)}" class="p-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded-lg transition-colors">
+                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                      </button>
+                    </div>
+                  ` : ''}
+                </div>
+              </div>
+            </article>
+          `;
+        }).join('') : `
+          <div class="col-span-full rounded-2xl border border-slate-200 bg-white p-8 text-center space-y-3">
+            <p class="text-xs text-slate-500">No hay dispositivos registrados para el filtro seleccionado.</p>
+            ${canManageDevices ? `
+              <button type="button" onclick="window.openSensorModal('', '${escapeHtml(state.tecnicoCultivoFilter || '')}')" class="inline-flex items-center gap-2 px-4 py-2 bg-[#1B794B] hover:bg-[#166534] text-white text-xs font-semibold rounded-xl shadow-xs">
+                <i data-lucide="pencil" class="w-4 h-4"></i>
+                <span>Agregar primer dispositivo</span>
+              </button>
+            ` : ''}
           </div>
-        `).join('') : '<p class="col-span-full rounded-xl border border-slate-200 bg-white p-5 text-xs text-slate-500">No hay sensores registrados para el filtro seleccionado.</p>'}
+        `}
       </div>
     </div>
   `;
@@ -2940,6 +3392,240 @@ function renderUsuariosView() {
   `;
 }
 
+function renderSuperAdminAdminsView() {
+  if (state.currentRole !== 'superadmin') return '';
+  const allAdmins = state.users.filter(user => user.rol === 'admin');
+  const searchQuery = (state.adminSearchFilter || '').trim().toLowerCase();
+  const filteredAdmins = allAdmins.filter(user => {
+    const matchesSearch = !searchQuery ||
+      `${user.nombre} ${user.correo} ${user.documento || ''} ${user.telefono || ''}`.toLowerCase().includes(searchQuery);
+    const userStatus = user.estado === 'inactivo' ? 'inactivo' : 'activo';
+    const matchesStatus = !state.adminEstadoFilter || userStatus === state.adminEstadoFilter;
+    return matchesSearch && matchesStatus;
+  });
+
+  const totalAdmins = allAdmins.length;
+  const activeAdmins = allAdmins.filter(u => u.estado !== 'inactivo').length;
+  const inactiveAdmins = totalAdmins - activeAdmins;
+  const hasFilter = Boolean(state.adminSearchFilter || state.adminEstadoFilter);
+
+  return `
+    <div class="space-y-5">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="min-w-0">
+          <h1 class="text-2xl font-bold tracking-tight text-slate-900">Gestión de Administradores</h1>
+          <p class="text-xs text-slate-500 mt-0.5">Esta cuenta maestra tiene como única función crear, editar y controlar el acceso de las cuentas de Administrador.</p>
+        </div>
+        <button type="button" onclick="window.openAdminAccountModal()" class="px-4 py-2 bg-[#1B794B] hover:bg-[#166534] text-white text-xs font-semibold rounded-xl shadow-xs transition-all flex items-center gap-2 self-start sm:self-auto whitespace-nowrap">
+          <i data-lucide="user-plus" class="w-4 h-4"></i>
+          <span>Agregar administrador</span>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
+        <article class="bg-white rounded-2xl p-4 border border-slate-200 shadow-2xs">
+          <p class="text-[11px] font-medium text-slate-500">Total administradores</p>
+          <p class="text-2xl font-bold tabular-nums text-slate-900 mt-1">${totalAdmins}</p>
+          <p class="text-[10px] text-slate-400 mt-0.5">Almacenados en colección users</p>
+        </article>
+        <article class="bg-white rounded-2xl p-4 border border-slate-200 shadow-2xs">
+          <p class="text-[11px] font-medium text-slate-500">Administradores activos</p>
+          <p class="text-2xl font-bold tabular-nums text-emerald-700 mt-1">${activeAdmins}</p>
+          <p class="text-[10px] text-slate-400 mt-0.5">Habilitados para ingresar con Google</p>
+        </article>
+        <article class="bg-white rounded-2xl p-4 border border-slate-200 shadow-2xs">
+          <p class="text-[11px] font-medium text-slate-500">Administradores inactivos</p>
+          <p class="text-2xl font-bold tabular-nums text-rose-600 mt-1">${inactiveAdmins}</p>
+          <p class="text-[10px] text-slate-400 mt-0.5">Acceso bloqueado temporalmente</p>
+        </article>
+      </div>
+
+      <div class="bg-white p-3 rounded-2xl border border-slate-200/80 shadow-2xs flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div class="flex flex-wrap items-center gap-2 flex-1 min-w-[240px]">
+          <div class="relative flex-1 min-w-[200px] max-w-xs">
+            <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            <input
+              type="text"
+              value="${escapeHtml(state.adminSearchFilter)}"
+              oninput="window.setAdminFilter('search', this.value)"
+              placeholder="Buscar administrador por nombre, correo o documento..."
+              aria-label="Buscar administradores"
+              class="w-full pl-8 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-700 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+            />
+          </div>
+
+          <select onchange="window.setAdminFilter('estado', this.value)" aria-label="Filtrar administradores por estado" class="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-700 font-medium focus:outline-none">
+            <option value="">Estado (Todos)</option>
+            <option value="activo" ${state.adminEstadoFilter === 'activo' ? 'selected' : ''}>Activo</option>
+            <option value="inactivo" ${state.adminEstadoFilter === 'inactivo' ? 'selected' : ''}>Inactivo</option>
+          </select>
+
+          ${hasFilter ? `<button type="button" onclick="window.setAdminFilter('reset', '')" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-xl transition-colors">Limpiar</button>` : ''}
+        </div>
+        <span class="text-xs font-semibold text-slate-600 tabular-nums">${filteredAdmins.length} ${filteredAdmins.length === 1 ? 'administrador' : 'administradores'}</span>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full min-w-[700px] text-left text-xs">
+            <thead class="bg-slate-50 text-slate-600 font-semibold border-b border-slate-200">
+              <tr>
+                <th class="p-3.5">Administrador</th>
+                <th class="p-3.5">Documento / Teléfono</th>
+                <th class="p-3.5">Rol</th>
+                <th class="p-3.5">Estado</th>
+                <th class="p-3.5 text-right">Acciones</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+              ${filteredAdmins.length ? filteredAdmins.map(u => {
+                const isActive = u.estado !== 'inactivo';
+                return `
+                  <tr class="hover:bg-slate-50/80 transition-colors">
+                    <td class="p-3.5">
+                      <div class="flex items-center gap-2">
+                        <span class="font-bold text-slate-900">${escapeHtml(u.nombre)}</span>
+                      </div>
+                      <div class="text-[11px] text-slate-500 mt-0.5">${escapeHtml(u.correo)}</div>
+                    </td>
+                    <td class="p-3.5 font-mono text-slate-600 tabular-nums">
+                      <div>${escapeHtml(u.documento || '—')}</div>
+                      <div class="text-[11px] text-slate-400">${escapeHtml(u.telefono || 'Sin teléfono')}</div>
+                    </td>
+                    <td class="p-3.5">
+                      <span class="text-[10px] font-bold px-2.5 py-0.5 rounded-md border bg-emerald-50 text-emerald-800 border-emerald-200">
+                        Administrador
+                      </span>
+                    </td>
+                    <td class="p-3.5">
+                      <span class="text-[10px] font-bold px-2 py-0.5 rounded-md ${isActive ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}">
+                        ${isActive ? 'Activo' : 'Inactivo'}
+                      </span>
+                    </td>
+                    <td class="p-3.5 text-right space-x-1 whitespace-nowrap">
+                      <button type="button" onclick="window.openAdminAccountModal('${u.id}')" class="p-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg transition-colors" title="Editar administrador" aria-label="Editar a ${escapeHtml(u.nombre)}">
+                        <i data-lucide="edit-3" class="w-4 h-4 text-emerald-700"></i>
+                      </button>
+                      <button type="button" onclick="window.toggleAdminAccountStatus('${u.id}')" class="p-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg transition-colors" title="${isActive ? 'Desactivar administrador' : 'Activar administrador'}" aria-label="${isActive ? 'Desactivar' : 'Activar'} a ${escapeHtml(u.nombre)}">
+                        <i data-lucide="${isActive ? 'user-x' : 'user-check'}" class="w-4 h-4 ${isActive ? 'text-amber-600' : 'text-emerald-700'}"></i>
+                      </button>
+                      <button type="button" onclick="window.deleteAdminAccount('${u.id}')" class="p-2 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded-lg transition-colors" title="Eliminar administrador" aria-label="Eliminar a ${escapeHtml(u.nombre)}">
+                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                      </button>
+                    </td>
+                  </tr>
+                `;
+              }).join('') : '<tr><td colspan="5" class="p-6 text-center text-slate-500">No hay administradores que coincidan con los filtros seleccionados.</td></tr>'}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function getMongoCollectionsMap() {
+  return {
+    users: { label: 'users', desc: 'Cuentas autorizadas (Cuenta Maestra, Administradores y Técnicos)', docs: state.users },
+    fincas: { label: 'fincas', desc: 'Predios agrícolas registrados en la plataforma', docs: state.fincas },
+    lotes: { label: 'lotes', desc: 'Parcelas y lotes asociados a cada finca', docs: state.lotes },
+    cultivos: { label: 'cultivos', desc: 'Cultivos activos y su etapa fenológica', docs: state.cultivos },
+    sensores: { label: 'sensores', desc: 'Dispositivos de monitoreo por lote', docs: state.sensores },
+    actividades: { label: 'actividades', desc: 'Labores agronómicas y seguimiento de campo', docs: state.actividades },
+    produccion: { label: 'produccion', desc: 'Cosechas y registros de rendimiento', docs: state.produccion },
+    alertas: { label: 'alertas', desc: 'Alertas operativas y umbrales agronómicos', docs: state.alertas },
+    quejas: { label: 'quejas', desc: 'Solicitudes y reportes internos', docs: state.quejas },
+    bitacoraAudit: { label: 'bitacoraAudit', desc: 'Historial de cambios realizados en el sistema', docs: state.bitacoraAudit }
+  };
+}
+
+function renderMongoExampleView() {
+  if (state.currentRole !== 'superadmin') return '';
+  const collections = getMongoCollectionsMap();
+  const collectionKeys = Object.keys(collections);
+  const activeKey = collections[state.selectedMongoCollection] ? state.selectedMongoCollection : 'users';
+  const activeCollection = collections[activeKey];
+  const totalDocuments = collectionKeys.reduce((sum, key) => sum + collections[key].docs.length, 0);
+  const formattedJson = JSON.stringify(activeCollection.docs, null, 2);
+
+  return `
+    <div class="space-y-5">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="min-w-0">
+          <h1 class="text-2xl font-bold tracking-tight text-slate-900">Base de Datos MongoDB (Ejemplo)</h1>
+          <p class="text-xs text-slate-500 mt-0.5">Vista simulada de la base de datos <span class="font-mono font-semibold text-slate-700">agrocontrol_db</span> con todos los documentos actuales almacenados localmente como ejemplo.</p>
+        </div>
+        <button type="button" onclick="window.copyMongoCollectionJson()" class="px-4 py-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-xs font-semibold rounded-xl shadow-xs transition-all flex items-center gap-2 self-start sm:self-auto whitespace-nowrap">
+          <i data-lucide="copy" class="w-4 h-4 text-emerald-700"></i>
+          <span>Copiar JSON de ${escapeHtml(activeKey)}</span>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
+        <article class="bg-white rounded-2xl p-4 border border-slate-200 shadow-2xs">
+          <p class="text-[11px] font-medium text-slate-500">Base de datos ejemplo</p>
+          <p class="text-lg font-bold font-mono text-slate-900 mt-1">agrocontrol_db</p>
+          <p class="text-[10px] text-slate-400 mt-0.5">Modo ejemplo local (solo lectura)</p>
+        </article>
+        <article class="bg-white rounded-2xl p-4 border border-slate-200 shadow-2xs">
+          <p class="text-[11px] font-medium text-slate-500">Colecciones totales</p>
+          <p class="text-2xl font-bold tabular-nums text-emerald-700 mt-1">${collectionKeys.length}</p>
+          <p class="text-[10px] text-slate-400 mt-0.5">Entidades del ecosistema AgroControl</p>
+        </article>
+        <article class="bg-white rounded-2xl p-4 border border-slate-200 shadow-2xs">
+          <p class="text-[11px] font-medium text-slate-500">Documentos totales</p>
+          <p class="text-2xl font-bold tabular-nums text-slate-900 mt-1">${totalDocuments}</p>
+          <p class="text-[10px] text-slate-400 mt-0.5">Incluye administradores, fincas y registros</p>
+        </article>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <aside class="lg:col-span-4 bg-white rounded-2xl border border-slate-200/80 shadow-2xs p-3 space-y-1.5">
+          <p class="px-2 py-1 text-[11px] font-bold uppercase tracking-wider text-slate-500">Colecciones (${collectionKeys.length})</p>
+          ${collectionKeys.map(key => {
+            const col = collections[key];
+            const isSelected = key === activeKey;
+            return `
+              <button
+                type="button"
+                onclick="window.selectMongoCollection('${key}')"
+                class="w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-left text-xs transition-all ${
+                  isSelected
+                    ? 'bg-emerald-50 text-emerald-900 border border-emerald-200 font-bold'
+                    : 'text-slate-700 hover:bg-slate-50 border border-transparent font-medium'
+                }"
+              >
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <i data-lucide="folder" class="w-4 h-4 shrink-0 ${isSelected ? 'text-[#1B794B]' : 'text-slate-400'}"></i>
+                  <span class="font-mono truncate">${escapeHtml(col.label)}</span>
+                </div>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold tabular-nums ${isSelected ? 'bg-[#1B794B] text-white' : 'bg-slate-100 text-slate-600'}">
+                  ${col.docs.length}
+                </span>
+              </button>
+            `;
+          }).join('')}
+        </aside>
+
+        <section class="lg:col-span-8 bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden flex flex-col">
+          <div class="p-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 bg-slate-50/70">
+            <div>
+              <h2 class="text-sm font-bold text-slate-900 font-mono">agrocontrol_db.${escapeHtml(activeKey)}</h2>
+              <p class="text-[11px] text-slate-500 mt-0.5">${escapeHtml(activeCollection.desc)}</p>
+            </div>
+            <span class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-[11px] font-semibold text-slate-700 tabular-nums">
+              ${activeCollection.docs.length} ${activeCollection.docs.length === 1 ? 'documento' : 'documentos'}
+            </span>
+          </div>
+          <div class="p-4 bg-slate-950 text-emerald-200 overflow-auto max-h-[520px]">
+            <pre class="text-[11px] font-mono leading-relaxed whitespace-pre-wrap break-words">${escapeHtml(formattedJson)}</pre>
+          </div>
+        </section>
+      </div>
+    </div>
+  `;
+}
+
 
 
 // ----------------------------------------------------
@@ -2948,6 +3634,7 @@ function renderUsuariosView() {
 const googleEmulatorState = {
   activeTab: 'accounts', // 'accounts' | 'other' | 'consent'
   selectedEmail: '',
+  showPassword: false,
   errorMessage: ''
 };
 
@@ -2989,7 +3676,7 @@ function renderLoginScreen() {
               <span>Acceso exclusivo por lista autorizada</span>
             </div>
             <p class="text-[11px] text-slate-600 leading-relaxed">
-              Solo ${activeMembersCount} ${activeMembersCount === 1 ? 'cuenta habilitada tiene' : 'cuentas habilitadas tienen'} permiso activo para ingresar según su rol asignado (Administrador o Técnico).
+              Solo ${activeMembersCount} ${activeMembersCount === 1 ? 'cuenta habilitada tiene' : 'cuentas habilitadas tienen'} permiso activo para ingresar según su rol asignado (Cuenta Maestra, Administrador o Técnico).
             </p>
           </div>
         </div>
@@ -3048,10 +3735,12 @@ function renderGoogleEmulatorModal() {
   if (!container) return;
 
   const roleLabels = {
+    superadmin: 'Cuenta Maestra',
     admin: 'Administrador',
     tecnico: 'Técnico'
   };
   const roleBadgeClasses = {
+    superadmin: 'bg-amber-50 text-amber-800 border-amber-200',
     admin: 'bg-emerald-50 text-emerald-800 border-emerald-200',
     tecnico: 'bg-indigo-50 text-indigo-800 border-indigo-200'
   };
@@ -3117,9 +3806,9 @@ function renderGoogleEmulatorModal() {
   const otherTabHTML = `
     <form novalidate onsubmit="window.submitGoogleEmulatorEmail(event)" class="space-y-4">
       <div class="space-y-1">
-        <p class="text-xs font-semibold text-slate-800">Verificar correo de Google autorizado</p>
+        <p class="text-xs font-semibold text-slate-800">Verificar cuenta de Google autorizada</p>
         <p class="text-[11px] text-slate-500 leading-relaxed">
-          Simula el ingreso con otro correo de Google. Solo las cuentas activas registradas en AgroControl pueden pasar este control privado.
+          Simula el ingreso con otro correo y contraseña de Google. Solo las cuentas activas registradas en AgroControl pueden pasar este control privado.
         </p>
       </div>
       <div>
@@ -3136,6 +3825,34 @@ function renderGoogleEmulatorModal() {
             class="w-full pl-9 pr-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
             placeholder="ejemplo@gmail.com"
           />
+        </div>
+      </div>
+      <div>
+        <label for="google-emu-password" class="block text-xs font-semibold text-slate-700 mb-1.5">Contraseña *</label>
+        <div class="relative">
+          <i data-lucide="lock" class="w-4 h-4 text-slate-400 absolute inset-y-0 left-3 my-auto pointer-events-none"></i>
+          <input
+            id="google-emu-password"
+            name="password"
+            type="password"
+            required
+            minlength="4"
+            autocomplete="current-password"
+            class="w-full pl-9 pr-10 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
+            placeholder="Ingresa tu contraseña de Google"
+          />
+          <button
+            type="button"
+            id="google-emu-password-toggle"
+            onclick="window.toggleGoogleEmulatorPassword()"
+            aria-label="Mostrar contraseña"
+            aria-pressed="false"
+            class="absolute inset-y-0 right-2.5 my-auto p-1 text-slate-400 hover:text-slate-700 rounded-lg"
+          >
+            <span id="google-emu-password-icon-wrap" class="flex items-center justify-center">
+              <i data-lucide="eye" class="w-4 h-4"></i>
+            </span>
+          </button>
         </div>
       </div>
       <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
@@ -3226,7 +3943,7 @@ function renderGoogleEmulatorModal() {
           onclick="window.switchGoogleEmulatorTab('other')"
           class="py-1.5 px-3 rounded-lg text-xs font-semibold transition-all ${isOtherTab ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-600 hover:text-slate-900'}"
         >
-          Usar otro correo
+          Usar otra cuenta
         </button>
       </div>
       `}
@@ -3249,17 +3966,37 @@ function renderGoogleEmulatorModal() {
 window.handleGoogleSignIn = function() {
   googleEmulatorState.activeTab = 'accounts';
   googleEmulatorState.selectedEmail = '';
+  googleEmulatorState.showPassword = false;
   googleEmulatorState.errorMessage = '';
   renderGoogleEmulatorModal();
 };
 
 window.switchGoogleEmulatorTab = function(tabName) {
   googleEmulatorState.activeTab = tabName === 'other' ? 'other' : 'accounts';
+  googleEmulatorState.showPassword = false;
   googleEmulatorState.errorMessage = '';
   if (googleEmulatorState.activeTab === 'accounts') {
     googleEmulatorState.selectedEmail = '';
   }
   renderGoogleEmulatorModal();
+};
+
+window.toggleGoogleEmulatorPassword = function() {
+  const input = document.getElementById('google-emu-password');
+  const iconWrap = document.getElementById('google-emu-password-icon-wrap');
+  const toggleBtn = document.getElementById('google-emu-password-toggle');
+  if (!input) return;
+  const nextVisible = input.type === 'password';
+  input.type = nextVisible ? 'text' : 'password';
+  googleEmulatorState.showPassword = nextVisible;
+  if (toggleBtn) {
+    toggleBtn.setAttribute('aria-pressed', nextVisible ? 'true' : 'false');
+    toggleBtn.setAttribute('aria-label', nextVisible ? 'Ocultar contraseña' : 'Mostrar contraseña');
+  }
+  if (iconWrap) {
+    iconWrap.innerHTML = `<i data-lucide="${nextVisible ? 'eye-off' : 'eye'}" class="w-4 h-4"></i>`;
+    if (window.lucide) window.lucide.createIcons();
+  }
 };
 
 window.selectGoogleEmulatorAccount = function(email) {
@@ -3285,7 +4022,13 @@ window.submitGoogleEmulatorEmail = function(event) {
   event.preventDefault();
   if (!validateForm(event)) return;
   const email = (event.currentTarget.elements.correo?.value || '').trim().toLowerCase();
+  const password = event.currentTarget.elements.password?.value || '';
   googleEmulatorState.selectedEmail = email;
+  if (password.trim().length < 4) {
+    googleEmulatorState.errorMessage = 'Ingresa una contraseña de al menos 4 caracteres para continuar.';
+    renderGoogleEmulatorModal();
+    return;
+  }
   const matched = state.users.find(u => u.correo && u.correo.toLowerCase() === email);
   if (!matched) {
     googleEmulatorState.errorMessage = `Acceso restringido: "${email}" no pertenece a los usuarios autorizados de esta página privada.`;
@@ -3298,6 +4041,7 @@ window.submitGoogleEmulatorEmail = function(event) {
     return;
   }
   googleEmulatorState.activeTab = 'consent';
+  googleEmulatorState.showPassword = false;
   googleEmulatorState.errorMessage = '';
   renderGoogleEmulatorModal();
 };
@@ -4370,6 +5114,660 @@ window.deleteUser = function(userId) {
   initNavigation();
   renderCurrentView();
   window.showToast('Técnico eliminado correctamente.');
+};
+
+window.openAdminAccountModal = function(userId = '') {
+  if (state.currentRole !== 'superadmin') return;
+  const existingAdmin = userId ? state.users.find(u => u.id === userId && u.rol === 'admin') : null;
+  if (userId && !existingAdmin) return;
+  const isEditing = Boolean(existingAdmin);
+
+  const bodyHTML = `
+    <form novalidate onsubmit="window.saveAdminAccountSubmit(event, '${escapeHtml(userId)}')" class="space-y-4">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label for="admin-form-nombre" class="block text-xs font-semibold text-slate-700 mb-1">Nombre completo *</label>
+          <input id="admin-form-nombre" name="nombre" required value="${escapeHtml(existingAdmin?.nombre || '')}" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs" placeholder="ej. Camila Torres" />
+        </div>
+        <div>
+          <label for="admin-form-correo" class="block text-xs font-semibold text-slate-700 mb-1">Correo de Google autorizado *</label>
+          <input id="admin-form-correo" name="correo" type="email" required value="${escapeHtml(existingAdmin?.correo || '')}" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs" placeholder="admin@gmail.com" />
+        </div>
+      </div>
+
+      <p class="text-[11px] text-slate-500 bg-slate-50 border border-slate-200/80 rounded-xl px-3 py-2">
+        Desde la Cuenta Maestra solo se crean cuentas con rol de <strong>Administrador</strong>. El nuevo administrador podrá ingresar con <strong>Continuar con Google</strong> y gestionar fincas y técnicos.
+      </p>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label for="admin-form-documento" class="block text-xs font-semibold text-slate-700 mb-1">Documento</label>
+          <input id="admin-form-documento" name="documento" value="${escapeHtml(existingAdmin?.documento || '')}" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs" placeholder="Número de documento" />
+        </div>
+        <div>
+          <label for="admin-form-telefono" class="block text-xs font-semibold text-slate-700 mb-1">Teléfono</label>
+          <input id="admin-form-telefono" name="telefono" value="${escapeHtml(existingAdmin?.telefono || '')}" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs" placeholder="ej. 3201234567" />
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label for="admin-form-rol" class="block text-xs font-semibold text-slate-700 mb-1">Rol asignado</label>
+          <input id="admin-form-rol" type="text" value="Administrador" readonly aria-readonly="true" class="w-full px-3 py-2 bg-slate-100 border border-slate-200 rounded-xl text-xs font-semibold text-emerald-800 cursor-not-allowed" />
+          <input type="hidden" name="rol" value="admin" />
+        </div>
+        <div>
+          <label for="admin-form-estado" class="block text-xs font-semibold text-slate-700 mb-1">Estado *</label>
+          <select id="admin-form-estado" name="estado" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs">
+            <option value="activo" ${existingAdmin?.estado !== 'inactivo' ? 'selected' : ''}>Activo</option>
+            <option value="inactivo" ${existingAdmin?.estado === 'inactivo' ? 'selected' : ''}>Inactivo</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+        <button type="button" onclick="window.closeModal()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs rounded-xl">Cancelar</button>
+        <button type="submit" class="px-4 py-2 bg-[#1B794B] hover:bg-[#166534] text-white font-semibold text-xs rounded-xl">${isEditing ? 'Guardar cambios' : 'Agregar administrador'}</button>
+      </div>
+    </form>
+  `;
+
+  openRegistrationModal(isEditing ? 'Editar Administrador' : 'Agregar Administrador (Google)', 'shield-check', bodyHTML);
+};
+
+window.saveAdminAccountSubmit = function(event, userId = '') {
+  event.preventDefault();
+  if (state.currentRole !== 'superadmin') return;
+  if (!validateForm(event)) return;
+
+  const form = event.currentTarget;
+  const nombre = form.elements.nombre.value.trim();
+  const correo = form.elements.correo.value.trim().toLowerCase();
+  const documento = form.elements.documento.value.trim();
+  const telefono = form.elements.telefono.value.trim();
+  const rol = 'admin';
+  const estado = form.elements.estado.value;
+
+  const showError = msg => {
+    let feedback = form.querySelector('[data-form-feedback]');
+    if (!feedback) {
+      feedback = document.createElement('p');
+      feedback.dataset.formFeedback = '';
+      feedback.className = 'text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2';
+      feedback.setAttribute('role', 'alert');
+      form.prepend(feedback);
+    }
+    feedback.textContent = msg;
+  };
+
+  const duplicateEmailUser = state.users.find(u => u.correo && u.correo.toLowerCase() === correo && u.id !== userId);
+  if (duplicateEmailUser) {
+    showError('Ya existe otro usuario registrado con ese correo electrónico.');
+    return;
+  }
+
+  if (userId) {
+    const target = state.users.find(u => u.id === userId && u.rol === 'admin');
+    if (!target) return;
+    target.nombre = nombre;
+    target.correo = correo;
+    target.documento = documento;
+    target.telefono = telefono;
+    target.rol = rol;
+    target.estado = estado;
+    target.authProvider = 'google-emulator';
+    state.addAuditLog('Administradores', 'Actualización', `Administrador ${nombre} (${correo}) actualizado desde Cuenta Maestra.`);
+    window.showToast('Administrador actualizado correctamente.');
+  } else {
+    const newAdmin = {
+      id: 'usr-admin-' + Date.now(),
+      authProvider: 'google-emulator',
+      nombre,
+      documento,
+      correo,
+      telefono,
+      rol,
+      estado
+    };
+    state.users.unshift(newAdmin);
+    state.addAuditLog('Administradores', 'Creación', `Administrador ${nombre} (${correo}) creado desde Cuenta Maestra.`);
+    window.showToast('Administrador creado correctamente.');
+  }
+
+  state.save();
+  window.closeModal();
+  renderHeader();
+  initNavigation();
+  renderCurrentView();
+};
+
+window.toggleAdminAccountStatus = function(userId) {
+  if (state.currentRole !== 'superadmin') return;
+  const target = state.users.find(u => u.id === userId && u.rol === 'admin');
+  if (!target) return;
+  target.estado = target.estado === 'inactivo' ? 'activo' : 'inactivo';
+  state.addAuditLog('Administradores', 'Estado', `Administrador ${target.nombre} marcado como ${target.estado}.`);
+  state.save();
+  initNavigation();
+  renderCurrentView();
+  window.showToast(`Administrador ${target.estado === 'activo' ? 'activado' : 'desactivado'} correctamente.`);
+};
+
+window.deleteAdminAccount = function(userId) {
+  if (state.currentRole !== 'superadmin') return;
+  const target = state.users.find(u => u.id === userId && u.rol === 'admin');
+  if (!target) return;
+  state.users = state.users.filter(u => u.id !== userId);
+  state.addAuditLog('Administradores', 'Eliminación', `Administrador ${target.nombre} eliminado desde Cuenta Maestra.`);
+  state.save();
+  initNavigation();
+  renderCurrentView();
+  window.showToast('Administrador eliminado correctamente.');
+};
+
+// ----------------------------------------------------
+// SENSOR / DEVICE MODAL & INTERACTIVE PENCIL EDITOR
+// ----------------------------------------------------
+const sensorPencilState = {
+  sensorId: '',
+  cultivoId: '',
+  tool: 'pencil', // 'pencil' | 'pin'
+  pin: null,
+  zonaPuntos: [],
+  isDrawing: false,
+  undoStack: []
+};
+
+function getSensorDefaultValueForType(tipo) {
+  if (tipo === 'Temperatura Suelo') return '24°C';
+  if (tipo === 'pH y Conductividad') return '6.3 pH';
+  if (tipo === 'Radiación Solar') return '680 W/m²';
+  if (tipo === 'Estación Meteorológica') return '24°C / 62% Hum';
+  return '58%';
+}
+
+function getNormalizedPointerCoords(svgEl, event) {
+  const rect = svgEl.getBoundingClientRect();
+  if (!rect.width || !rect.height) return { x: 50, y: 50 };
+  const rawX = ((event.clientX - rect.left) / rect.width) * 100;
+  const rawY = ((event.clientY - rect.top) / rect.height) * 100;
+  return {
+    x: Math.round(Math.min(98, Math.max(2, rawX)) * 10) / 10,
+    y: Math.round(Math.min(98, Math.max(2, rawY)) * 10) / 10
+  };
+}
+
+function pushSensorPencilSnapshot() {
+  sensorPencilState.undoStack.push({
+    pin: sensorPencilState.pin ? { ...sensorPencilState.pin } : null,
+    zonaPuntos: sensorPencilState.zonaPuntos.map(pt => ({ ...pt }))
+  });
+  if (sensorPencilState.undoStack.length > 15) {
+    sensorPencilState.undoStack.shift();
+  }
+}
+
+function computeZoneCentroid(points) {
+  if (!points.length) return { x: 50, y: 50 };
+  const sum = points.reduce((acc, pt) => ({ x: acc.x + pt.x, y: acc.y + pt.y }), { x: 0, y: 0 });
+  return {
+    x: Math.round((sum.x / points.length) * 10) / 10,
+    y: Math.round((sum.y / points.length) * 10) / 10
+  };
+}
+
+function updateSensorCanvasSvg() {
+  const svg = document.getElementById('sensor-pencil-svg');
+  const coordsSummary = document.getElementById('sensor-coords-summary');
+  const pencilBtn = document.getElementById('sensor-tool-pencil');
+  const pinBtn = document.getElementById('sensor-tool-pin');
+
+  if (pencilBtn && pinBtn) {
+    const isPencil = sensorPencilState.tool === 'pencil';
+    pencilBtn.className = `px-3 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center gap-1.5 whitespace-nowrap ${
+      isPencil ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
+    }`;
+    pinBtn.className = `px-3 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center gap-1.5 whitespace-nowrap ${
+      !isPencil ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
+    }`;
+  }
+
+  if (coordsSummary) {
+    const pinText = sensorPencilState.pin
+      ? `Pin: ${sensorPencilState.pin.x}%, ${sensorPencilState.pin.y}%`
+      : 'Pin: sin ubicar';
+    const zoneText = sensorPencilState.zonaPuntos.length >= 3
+      ? `Zona: ${sensorPencilState.zonaPuntos.length} puntos`
+      : 'Zona: arrastra el lápiz para dibujar';
+    coordsSummary.textContent = `${pinText} · ${zoneText}`;
+  }
+
+  if (!svg) return;
+
+  const otherSensors = state.sensores.filter(s =>
+    s.cultivoId === sensorPencilState.cultivoId && s.id !== sensorPencilState.sensorId
+  );
+
+  const gridLines = [20, 40, 60, 80].map(pos => `
+    <line x1="${pos}" y1="0" x2="${pos}" y2="100" stroke="rgba(255,255,255,0.09)" stroke-width="0.25" />
+    <line x1="0" y1="${pos}" x2="100" y2="${pos}" stroke="rgba(255,255,255,0.09)" stroke-width="0.25" />
+  `).join('');
+
+  const otherSensorsMarkup = otherSensors.map(s => {
+    const pts = Array.isArray(s.zonaPuntos) ? s.zonaPuntos : [];
+    const pin = s.ubicacionPin;
+    return `
+      <g opacity="0.55">
+        ${pts.length >= 3 ? `<polygon points="${pts.map(p => `${p.x},${p.y}`).join(' ')}" fill="rgba(148,163,184,0.18)" stroke="#cbd5e1" stroke-width="0.35" stroke-dasharray="1.5,1" />` : ''}
+        ${pin ? `<circle cx="${pin.x}" cy="${pin.y}" r="1.4" fill="#e2e8f0" stroke="#0f172a" stroke-width="0.3" />` : ''}
+      </g>
+    `;
+  }).join('');
+
+  const pts = sensorPencilState.zonaPuntos;
+  const ptsAttr = pts.map(p => `${p.x},${p.y}`).join(' ');
+  const activeZoneMarkup = pts.length >= 3
+    ? `<polygon points="${ptsAttr}" fill="rgba(52, 211, 153, 0.28)" stroke="#34d399" stroke-width="0.7" stroke-linejoin="round" />`
+    : (pts.length >= 2
+      ? `<polyline points="${ptsAttr}" fill="none" stroke="#34d399" stroke-width="0.7" stroke-linecap="round" stroke-linejoin="round" />`
+      : '');
+
+  const activePinMarkup = sensorPencilState.pin ? `
+    <g>
+      <circle cx="${sensorPencilState.pin.x}" cy="${sensorPencilState.pin.y}" r="3.6" fill="rgba(52, 211, 153, 0.26)" stroke="#34d399" stroke-width="0.45" />
+      <circle cx="${sensorPencilState.pin.x}" cy="${sensorPencilState.pin.y}" r="1.8" fill="#10b981" stroke="#ffffff" stroke-width="0.5" />
+    </g>
+  ` : '';
+
+  svg.innerHTML = gridLines + otherSensorsMarkup + activeZoneMarkup + activePinMarkup;
+}
+
+window.setSensorPencilTool = function(tool) {
+  sensorPencilState.tool = tool === 'pin' ? 'pin' : 'pencil';
+  updateSensorCanvasSvg();
+};
+
+window.undoSensorPencilAction = function() {
+  if (!sensorPencilState.undoStack.length) {
+    sensorPencilState.zonaPuntos = [];
+    sensorPencilState.pin = null;
+  } else {
+    const prev = sensorPencilState.undoStack.pop();
+    sensorPencilState.pin = prev.pin;
+    sensorPencilState.zonaPuntos = prev.zonaPuntos;
+  }
+  updateSensorCanvasSvg();
+};
+
+window.clearSensorPencilCanvas = function() {
+  if (sensorPencilState.pin || sensorPencilState.zonaPuntos.length) {
+    pushSensorPencilSnapshot();
+  }
+  sensorPencilState.pin = null;
+  sensorPencilState.zonaPuntos = [];
+  sensorPencilState.isDrawing = false;
+  updateSensorCanvasSvg();
+};
+
+window.handleSensorCanvasPointerDown = function(event) {
+  event.preventDefault();
+  const svg = event.currentTarget;
+  const pt = getNormalizedPointerCoords(svg, event);
+  pushSensorPencilSnapshot();
+
+  try {
+    if (svg.setPointerCapture && event.pointerId !== undefined) {
+      svg.setPointerCapture(event.pointerId);
+    }
+  } catch (e) {
+    // Ignore pointer capture errors on synthetic clicks
+  }
+
+  if (sensorPencilState.tool === 'pin') {
+    sensorPencilState.pin = pt;
+    sensorPencilState.isDrawing = false;
+    updateSensorCanvasSvg();
+    return;
+  }
+
+  sensorPencilState.isDrawing = true;
+  sensorPencilState.zonaPuntos = [pt];
+  updateSensorCanvasSvg();
+};
+
+window.handleSensorCanvasPointerMove = function(event) {
+  if (!sensorPencilState.isDrawing || sensorPencilState.tool !== 'pencil') return;
+  const svg = event.currentTarget;
+  const pt = getNormalizedPointerCoords(svg, event);
+  const pts = sensorPencilState.zonaPuntos;
+  const last = pts[pts.length - 1];
+  if (last) {
+    const dist = Math.hypot(pt.x - last.x, pt.y - last.y);
+    if (dist < 1.8) return;
+  }
+  pts.push(pt);
+  updateSensorCanvasSvg();
+};
+
+window.handleSensorCanvasPointerUp = function(event) {
+  if (!sensorPencilState.isDrawing) return;
+  sensorPencilState.isDrawing = false;
+  const svg = event.currentTarget;
+  try {
+    if (svg && svg.releasePointerCapture && event.pointerId !== undefined) {
+      svg.releasePointerCapture(event.pointerId);
+    }
+  } catch (e) {
+    // Ignore release errors
+  }
+
+  if (sensorPencilState.zonaPuntos.length >= 3) {
+    if (!sensorPencilState.pin) {
+      sensorPencilState.pin = computeZoneCentroid(sensorPencilState.zonaPuntos);
+    }
+  } else if (sensorPencilState.zonaPuntos.length > 0) {
+    // Single click while in pencil mode places the device pin cleanly without leaving an incomplete stroke
+    sensorPencilState.pin = sensorPencilState.zonaPuntos[0];
+    sensorPencilState.zonaPuntos = [];
+  }
+  updateSensorCanvasSvg();
+};
+
+window.handleSensorModalCultivoChange = function(cultivoId) {
+  sensorPencilState.cultivoId = cultivoId;
+  const cultivo = state.cultivos.find(c => c.id === cultivoId);
+  const lote = cultivo ? state.lotes.find(l => l.id === cultivo.loteId) : null;
+  const finca = state.fincas.find(f => f.id === (lote?.terrenoId || cultivo?.terrenoId));
+
+  const bgImg = document.getElementById('sensor-pencil-bg');
+  const lotRefSvg = document.getElementById('sensor-pencil-lot-ref');
+  const loteHint = document.getElementById('sensor-pencil-lote-label');
+
+  if (bgImg) {
+    bgImg.src = finca?.imagen || '/images/finca_aerial_map.jpg';
+  }
+  if (lotRefSvg) {
+    lotRefSvg.innerHTML = lote?.polygon
+      ? `<polygon points="${escapeHtml(lote.polygon)}" fill="rgba(27, 121, 75, 0.16)" stroke="rgba(167, 243, 208, 0.45)" stroke-width="1.5" stroke-dasharray="5,5" />`
+      : '';
+  }
+  if (loteHint) {
+    loteHint.textContent = cultivo
+      ? `${cultivo.nombre} · ${lote?.identificador || cultivo.loteNombre}`
+      : 'Selecciona un cultivo';
+  }
+  updateSensorCanvasSvg();
+};
+
+window.openSensorModal = function(sensorId = '', presetCultivoId = '') {
+  if (state.currentRole !== 'admin' && state.currentRole !== 'tecnico') return;
+  const container = document.getElementById('modal-container');
+  if (!container) return;
+
+  const existingSensor = sensorId ? state.sensores.find(s => s.id === sensorId) : null;
+  if (sensorId && !existingSensor) return;
+
+  const visibleCultivos = getVisibleRecords(state.cultivos);
+  const cultivosList = visibleCultivos.length ? visibleCultivos : state.cultivos;
+  if (!cultivosList.length) {
+    window.showToast('Primero debes registrar un cultivo para asociar y ubicar el dispositivo.');
+    return;
+  }
+
+  const targetCultivoId = existingSensor?.cultivoId
+    || presetCultivoId
+    || (state.activeView === 'ficha_cultivo' ? state.selectedCultivoId : '')
+    || cultivosList[0].id;
+  const activeCultivo = cultivosList.find(c => c.id === targetCultivoId) || cultivosList[0];
+  const activeLote = state.lotes.find(l => l.id === activeCultivo.loteId);
+  const activeFinca = state.fincas.find(f => f.id === (activeLote?.terrenoId || activeCultivo.terrenoId));
+
+  sensorPencilState.sensorId = existingSensor?.id || '';
+  sensorPencilState.cultivoId = activeCultivo.id;
+  sensorPencilState.tool = 'pencil';
+  sensorPencilState.pin = existingSensor?.ubicacionPin ? { ...existingSensor.ubicacionPin } : null;
+  sensorPencilState.zonaPuntos = Array.isArray(existingSensor?.zonaPuntos)
+    ? existingSensor.zonaPuntos.map(pt => ({ ...pt }))
+    : [];
+  sensorPencilState.isDrawing = false;
+  sensorPencilState.undoStack = [];
+
+  const isEditing = Boolean(existingSensor);
+  const suggestedCode = existingSensor?.codigo || `SEN-${String(state.sensores.length + 101).slice(-3)}`;
+
+  const bodyHTML = `
+    <form novalidate onsubmit="window.saveSensorSubmit(event, '${escapeHtml(existingSensor?.id || '')}')" class="space-y-4">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div class="lg:col-span-5 space-y-3">
+          <div>
+            <label for="sensor-form-cultivo" class="block text-xs font-semibold text-slate-700 mb-1">Cultivo destino *</label>
+            <select id="sensor-form-cultivo" name="cultivoId" required onchange="window.handleSensorModalCultivoChange(this.value)" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs">
+              ${cultivosList.map(c => `
+                <option value="${c.id}" ${c.id === activeCultivo.id ? 'selected' : ''}>
+                  ${escapeHtml(c.nombre)} · ${escapeHtml(c.loteNombre)}
+                </option>
+              `).join('')}
+            </select>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label for="sensor-form-codigo" class="block text-xs font-semibold text-slate-700 mb-1">Código *</label>
+              <input id="sensor-form-codigo" name="codigo" required value="${escapeHtml(suggestedCode)}" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono" placeholder="SEN-S09" />
+            </div>
+            <div>
+              <label for="sensor-form-estado" class="block text-xs font-semibold text-slate-700 mb-1">Estado *</label>
+              <select id="sensor-form-estado" name="estado" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs">
+                <option value="Saludable" ${existingSensor?.estado === 'Saludable' ? 'selected' : ''}>Saludable</option>
+                <option value="Normal" ${!existingSensor || existingSensor?.estado === 'Normal' ? 'selected' : ''}>Normal</option>
+                <option value="Advertencia" ${existingSensor?.estado === 'Advertencia' ? 'selected' : ''}>Advertencia</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label for="sensor-form-tipo" class="block text-xs font-semibold text-slate-700 mb-1">Tipo de dispositivo *</label>
+            <select id="sensor-form-tipo" name="tipo" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs">
+              <option value="Humedad de Suelo" ${existingSensor?.tipo === 'Humedad de Suelo' ? 'selected' : ''}>Humedad de Suelo</option>
+              <option value="Temperatura Suelo" ${existingSensor?.tipo === 'Temperatura Suelo' ? 'selected' : ''}>Temperatura Suelo</option>
+              <option value="pH y Conductividad" ${existingSensor?.tipo === 'pH y Conductividad' ? 'selected' : ''}>pH y Conductividad</option>
+              <option value="Radiación Solar" ${existingSensor?.tipo === 'Radiación Solar' ? 'selected' : ''}>Radiación Solar</option>
+              <option value="Estación Meteorológica" ${existingSensor?.tipo === 'Estación Meteorológica' ? 'selected' : ''}>Estación Meteorológica</option>
+            </select>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label for="sensor-form-valor" class="block text-xs font-semibold text-slate-700 mb-1">Lectura inicial</label>
+              <input id="sensor-form-valor" name="valor" value="${escapeHtml(existingSensor?.valor || '')}" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono" placeholder="ej. 58%" />
+            </div>
+            <div>
+              <label for="sensor-form-bateria" class="block text-xs font-semibold text-slate-700 mb-1">Batería (%)</label>
+              <input id="sensor-form-bateria" name="bateria" type="number" min="1" max="100" value="${existingSensor?.bateria ?? 100}" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono" />
+            </div>
+          </div>
+
+          <div>
+            <label for="sensor-form-nota" class="block text-xs font-semibold text-slate-700 mb-1">Referencia en el cultivo</label>
+            <input id="sensor-form-nota" name="notaUbicacion" value="${escapeHtml(existingSensor?.notaUbicacion || '')}" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs" placeholder="ej. Cabecera norte junto a válvula 2" />
+          </div>
+        </div>
+
+        <div class="lg:col-span-7 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p class="text-xs font-bold text-slate-800">Señalar ubicación en el cultivo con lápiz</p>
+              <p id="sensor-pencil-lote-label" class="text-[11px] text-slate-500">${escapeHtml(activeCultivo.nombre)} · ${escapeHtml(activeLote?.identificador || activeCultivo.loteNombre)}</p>
+            </div>
+            <div class="flex items-center gap-1 p-1 bg-slate-100 rounded-xl">
+              <button type="button" id="sensor-tool-pencil" onclick="window.setSensorPencilTool('pencil')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-900 shadow-xs flex items-center gap-1.5 whitespace-nowrap">
+                <i data-lucide="pencil" class="w-3.5 h-3.5 text-emerald-700"></i>
+                <span>Lápiz (zona)</span>
+              </button>
+              <button type="button" id="sensor-tool-pin" onclick="window.setSensorPencilTool('pin')" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 flex items-center gap-1.5 whitespace-nowrap">
+                <i data-lucide="map-pin" class="w-3.5 h-3.5 text-emerald-700"></i>
+                <span>Punto exacto</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="relative rounded-2xl overflow-hidden bg-[#0D2E20] border border-[#184832] aspect-[16/10] select-none touch-none">
+            <img
+              id="sensor-pencil-bg"
+              src="${escapeHtml(activeFinca?.imagen || '/images/finca_aerial_map.jpg')}"
+              alt="Plano del cultivo para ubicar dispositivo"
+              class="w-full h-full object-cover opacity-65 pointer-events-none"
+              onerror="this.onerror=null; this.src='/images/finca_aerial_map.jpg';"
+            />
+            <svg id="sensor-pencil-lot-ref" class="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 800 500" preserveAspectRatio="none">
+              ${activeLote?.polygon ? `<polygon points="${escapeHtml(activeLote.polygon)}" fill="rgba(27, 121, 75, 0.16)" stroke="rgba(167, 243, 208, 0.45)" stroke-width="1.5" stroke-dasharray="5,5" />` : ''}
+            </svg>
+            <svg
+              id="sensor-pencil-svg"
+              class="absolute inset-0 w-full h-full cursor-crosshair touch-none"
+              viewBox="0 0 100 100"
+              preserveAspectRatio="none"
+              onpointerdown="window.handleSensorCanvasPointerDown(event)"
+              onpointermove="window.handleSensorCanvasPointerMove(event)"
+              onpointerup="window.handleSensorCanvasPointerUp(event)"
+              onpointercancel="window.handleSensorCanvasPointerUp(event)"
+            ></svg>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+            <span id="sensor-coords-summary" class="font-mono tabular-nums text-slate-600">Pin: sin ubicar · Zona: arrastra el lápiz para dibujar</span>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="window.undoSensorPencilAction()" class="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-lg transition-colors whitespace-nowrap">
+                Deshacer
+              </button>
+              <button type="button" onclick="window.clearSensorPencilCanvas()" class="px-2.5 py-1 bg-rose-50 hover:bg-rose-100 text-rose-700 font-semibold rounded-lg transition-colors whitespace-nowrap">
+                Limpiar trazo
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+        <button type="button" onclick="window.closeModal()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs rounded-xl">Cancelar</button>
+        <button type="submit" class="px-4 py-2 bg-[#1B794B] hover:bg-[#166534] text-white font-semibold text-xs rounded-xl">${isEditing ? 'Guardar dispositivo' : 'Registrar dispositivo'}</button>
+      </div>
+    </form>
+  `;
+
+  container.innerHTML = renderModalWrapper(
+    isEditing ? 'Editar Ubicación y Dispositivo' : 'Agregar Dispositivo en Cultivo',
+    'pencil',
+    bodyHTML,
+    'max-w-4xl'
+  );
+  updateSensorCanvasSvg();
+  if (window.lucide) window.lucide.createIcons();
+};
+
+window.saveSensorSubmit = function(event, sensorId = '') {
+  event.preventDefault();
+  if (state.currentRole !== 'admin' && state.currentRole !== 'tecnico') return;
+  if (!validateForm(event)) return;
+
+  const form = event.currentTarget;
+  const cultivoId = form.elements.cultivoId.value;
+  const codigo = form.elements.codigo.value.trim().toUpperCase();
+  const tipo = form.elements.tipo.value;
+  const estado = form.elements.estado.value;
+  const valorInput = form.elements.valor.value.trim();
+  const bateria = Math.min(100, Math.max(1, Number(form.elements.bateria.value) || 100));
+  const notaUbicacion = form.elements.notaUbicacion.value.trim();
+
+  const showError = msg => {
+    let feedback = form.querySelector('[data-form-feedback]');
+    if (!feedback) {
+      feedback = document.createElement('p');
+      feedback.dataset.formFeedback = '';
+      feedback.className = 'text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2';
+      feedback.setAttribute('role', 'alert');
+      form.prepend(feedback);
+    }
+    feedback.textContent = msg;
+  };
+
+  const duplicateCode = state.sensores.find(s => s.codigo && s.codigo.toUpperCase() === codigo && s.id !== sensorId);
+  if (duplicateCode) {
+    showError(`Ya existe un dispositivo registrado con el código ${codigo}.`);
+    return;
+  }
+
+  if (!sensorPencilState.pin && sensorPencilState.zonaPuntos.length < 3) {
+    showError('Usa el lápiz o el marcador de punto exacto sobre el plano para indicar dónde irá el dispositivo en el cultivo.');
+    return;
+  }
+
+  const cultivo = state.cultivos.find(c => c.id === cultivoId);
+  if (!cultivo) {
+    showError('Selecciona un cultivo válido.');
+    return;
+  }
+  const lote = state.lotes.find(l => l.id === cultivo.loteId);
+  const finalPin = sensorPencilState.pin || computeZoneCentroid(sensorPencilState.zonaPuntos);
+  const finalZona = sensorPencilState.zonaPuntos.map(pt => ({ x: pt.x, y: pt.y }));
+
+  if (sensorId) {
+    const target = state.sensores.find(s => s.id === sensorId);
+    if (!target) return;
+    target.codigo = codigo;
+    target.tipo = tipo;
+    target.estado = estado;
+    target.valor = valorInput || target.valor || getSensorDefaultValueForType(tipo);
+    target.bateria = bateria;
+    target.cultivoId = cultivo.id;
+    target.cultivoNombre = cultivo.nombre;
+    target.loteId = cultivo.loteId;
+    target.lote = lote?.identificador || cultivo.loteNombre;
+    target.terrenoId = lote?.terrenoId || cultivo.terrenoId;
+    target.ubicacionPin = finalPin;
+    target.zonaPuntos = finalZona;
+    target.notaUbicacion = notaUbicacion;
+    state.addAuditLog('Sensores', 'Actualización', `Dispositivo ${codigo} reubicado en ${cultivo.nombre} (${finalPin.x}%, ${finalPin.y}%).`);
+    window.showToast(`Dispositivo ${codigo} actualizado en ${cultivo.nombre}.`);
+  } else {
+    const newSensor = {
+      id: 'sens-' + Date.now(),
+      codigo,
+      tipo,
+      lote: lote?.identificador || cultivo.loteNombre,
+      loteId: cultivo.loteId,
+      terrenoId: lote?.terrenoId || cultivo.terrenoId,
+      cultivoId: cultivo.id,
+      cultivoNombre: cultivo.nombre,
+      valor: valorInput || getSensorDefaultValueForType(tipo),
+      estado,
+      bateria,
+      senal: 'Fuerte (-64 dBm)',
+      ubicacionPin: finalPin,
+      zonaPuntos: finalZona,
+      notaUbicacion
+    };
+    state.sensores.unshift(newSensor);
+    state.addAuditLog('Sensores', 'Registro', `Dispositivo ${codigo} (${tipo}) ubicado con lápiz en ${cultivo.nombre}.`);
+    window.showToast(`Dispositivo ${codigo} agregado a ${cultivo.nombre}.`);
+  }
+
+  state.save();
+  window.closeModal();
+  initNavigation();
+  renderCurrentView();
+};
+
+window.deleteSensor = function(sensorId) {
+  if (state.currentRole !== 'admin' && state.currentRole !== 'tecnico') return;
+  const target = state.sensores.find(s => s.id === sensorId);
+  if (!target) return;
+  state.sensores = state.sensores.filter(s => s.id !== sensorId);
+  state.addAuditLog('Sensores', 'Eliminación', `Dispositivo ${target.codigo} retirado de ${target.cultivoNombre || target.lote}.`);
+  state.save();
+  initNavigation();
+  renderCurrentView();
+  window.showToast(`Dispositivo ${target.codigo} eliminado.`);
 };
 
 // Init Application
